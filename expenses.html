@@ -43,7 +43,7 @@ const day=ms=>new Date(ms+2*36e5).toISOString().slice(0,10);
 const uuid=()=>crypto.randomUUID().replace(/-/g,'');
 
 const COLL='phase5_expenses';
-let ACC=[];async function accs(){ACC=(await all('phase3_accounts')).filter(r=>r.data.active!==false);$('#acc').innerHTML='<option value="">من أي خزينة؟</option>'+ACC.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.data.name)+' ('+money(r.data.balance)+')</option>').join('')}
+let ACC=[];async function accs(){ACC=(await all('phase3_accounts')).filter(r=>r.data.active!==false);$('#acc').innerHTML='<option value="">من أي خزينة؟</option>'+ACC.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.data.name)+(r.data.description?' - '+esc(r.data.description):'')+' ('+money(r.data.balance)+')</option>').join('')}
 async function load(){await accs();const rows=(await all(COLL)).sort((a,b)=>tsOf(b.data)-tsOf(a.data));
  $('#tb').innerHTML='<tr><th>التاريخ</th><th>البند</th><th>ملاحظة</th><th>المبلغ</th><th>الخزينة</th></tr>'+rows.map(r=>{const d=r.data;return '<tr><td>'+new Date(tsOf(d)).toLocaleString('ar-EG')+'</td><td>'+esc(d.category)+'</td><td>'+esc(d.note)+'</td><td>'+money(d.amount)+'</td><td>'+esc((ACC.find(a=>a.id===d.account)||{data:{}}).data.name||'—')+'</td></tr>'}).join('');
  $('#tot').textContent=money(rows.reduce((s,r)=>s+(Number(r.data.amount)||0),0))}

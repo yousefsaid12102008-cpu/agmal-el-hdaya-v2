@@ -8,7 +8,7 @@ button,select{font:inherit;border-radius:10px;border:1px solid #35507a;backgroun
 .tag{display:inline-block;border-radius:20px;padding:1px 10px;font-size:.85rem;background:#1b2a45}.ok{background:#12391f}.warn{background:#3d2e0b}
 #msg{position:sticky;top:8px;z-index:5;padding:10px 14px;border-radius:10px;margin:0 0 12px;display:none}#msg.ok{display:block;background:#12391f}#msg.err{display:block;background:#4a1620}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}small{color:#9fb0cc}
-@media(max-width:640px){body{padding:10px;font-size:16px}h1{font-size:1.2rem}button,select,input{min-height:44px;font-size:16px}.row>*{flex:1 1 100%}.card{padding:12px}table{font-size:.9rem}th,td{padding:6px 5px}a.back{display:inline-block;padding:10px 0}}@media(max-width:640px){table,tbody,tr{display:block;width:100%}tr:has(th){display:none}tr{border:1px solid #22304a;border-radius:10px;margin:0 0 10px;padding:4px 8px}td{display:flex;justify-content:space-between;gap:10px;border:0;padding:5px 2px}td::before{content:attr(data-label);color:#9fb0cc;flex:none}}</style></head><body><div class="wrap">
+@media(max-width:640px){body{padding:10px;font-size:16px}h1{font-size:1.2rem}button,select,input{min-height:44px;font-size:16px}.row>*{flex:1 1 100%}.card{padding:12px}table{font-size:.9rem}th,td{padding:6px 5px}a.back{display:inline-block;padding:10px 0}}@media(max-width:640px){table,tbody,tr{display:block;width:100%}tr:has(th){display:none}tr{border:1px solid #22304a;border-radius:10px;margin:0 0 10px;padding:4px 8px}td{display:flex;justify-content:space-between;gap:10px;border:0;padding:5px 2px}td::before{content:attr(data-label);color:#9fb0cc;flex:none}}</style><style>td input[id^=nm-],td input[id^=ds-]{width:100%;box-sizing:border-box;background:#0d1626;color:#fff;border:1px solid #2a3a58;border-radius:8px;padding:8px;font:inherit}td button[data-rn]{display:block;width:100%;margin-top:6px}</style></head><body><div class="wrap">
 <p><a class="back" href="./index.html">← العودة للوحة التحكم</a></p>
 <h1>إدارة الموظفين</h1><p class="sub">تعيين حساب الخزينة لكل موظف وفتح وردية له. الموافقة على الحسابات الجديدة وتحديد الأدوار من «مراجعة الطلبات» في لوحة التحكم.</p>
 <div id="msg" role="status"></div>
@@ -61,7 +61,8 @@ function render(){
       ${opts?`<div class="row"><select id="sel-${esc(u.id)}">${opts}</select><button data-as="${esc(u.id)}">تعيين</button></div>`:''}</td>
     <td>${sh?`<span class="tag ok">مفتوحة</span>`:'<span class="tag warn">لا توجد وردية</span>'}</td>
     <td>${u.data.role==='director'?'':`<button class="pri" data-op="${esc(u.id)}" ${sh||!mine.length?'disabled':''}>فتح وردية</button>`}</td></tr>`}).join('')}</table>`:'<p>لا يوجد موظفون معتمدون بعد. اعتمد الحسابات الجديدة من «مراجعة الطلبات» ثم ارجع هنا.</p>';
-  $('#accts').innerHTML=`<table><tr><th>الحساب</th><th>الرصيد المسجل</th><th>المسؤولون</th><th>الوردية</th></tr>${ACCTS.map(a=>`<tr><td>${esc(a.data.name)}</td><td>${money(a.data.balance)}</td><td>${(a.data.users||[]).map(id=>{const u=USERS.find(x=>x.id===id);return esc(u?u.data.name:id.slice(0,8))}).join('، ')||'—'}</td><td>${a.data.activeShift?'<span class="tag ok">مفتوحة</span>':'—'}</td></tr>`).join('')}</table>`;
+  $('#accts').innerHTML=`<table><tr><th>الحساب</th><th>الوصف</th><th>الرصيد المسجل</th><th>المسؤولون</th><th>الوردية</th></tr>${ACCTS.map(a=>`<tr><td><input id="nm-${esc(a.id)}" value="${esc(a.data.name)}" maxlength="40" aria-label="اسم الخزنة"></td><td><input id="ds-${esc(a.id)}" value="${esc(a.data.description||'')}" maxlength="80" placeholder="وصف قصير" aria-label="وصف الخزنة"> <button data-rn="${esc(a.id)}">حفظ الاسم والوصف</button></td><td>${money(a.data.balance)}</td><td>${(a.data.users||[]).map(id=>{const u=USERS.find(x=>x.id===id);return esc(u?u.data.name:id.slice(0,8))}).join('، ')||'—'}</td><td>${a.data.activeShift?'<span class="tag ok">مفتوحة</span>':'—'}</td></tr>`).join('')}</table>`;
+  document.querySelectorAll('[data-rn]').forEach(b=>b.onclick=()=>act(()=>renameAcc(b.dataset.rn)));
   document.querySelectorAll('[data-as]').forEach(b=>b.onclick=()=>act(()=>assign($('#sel-'+b.dataset.as).value,b.dataset.as,true)));
   document.querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{const[a,u]=b.dataset.un.split('|');act(()=>assign(a,u,false))});
   document.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>act(()=>openShift(b.dataset.op)));
@@ -74,6 +75,15 @@ async function assign(accId,uid,add){
   let us=(g.data.users||[]).filter(x=>x!==uid);if(add)us.push(uid);
   await rpc('tx_commit',{p_expect:{[path]:g.version},p_ops:[{op:'update',path,data:{users:us}}]});
   msg(add?'تم تعيين الحساب للموظف.':'تمت إزالة الحساب من الموظف.');
+}
+async function renameAcc(id){
+  const name=$('#nm-'+id).value.trim(),description=$('#ds-'+id).value.trim();
+  if(!name)throw new Error('اكتب اسم الخزنة');
+  if(ACCTS.some(a=>a.id!==id&&(a.data.name||'').trim()===name))throw new Error('الاسم مستخدم لخزنة أخرى');
+  const path='phase3_accounts/'+id;const g=(await rpc('tx_get',{p_paths:[path]}))[path];
+  if(!g)throw new Error('الحساب غير موجود');
+  await rpc('tx_commit',{p_expect:{[path]:g.version},p_ops:[{op:'update',path,data:{name,description}}]});
+  msg('تم حفظ الاسم والوصف. الأسماء القديمة داخل الورديات المسجلة سابقًا لا تتغير.');
 }
 const hex=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
 async function openShift(uid){
