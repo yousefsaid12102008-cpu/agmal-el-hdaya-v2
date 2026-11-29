@@ -2,9 +2,14 @@
 (function(){
 function rv(v){if(v&&typeof v==='object'){if(Array.isArray(v))return v.map(rv);if(v.__ts&&typeof v.__ts.seconds==='number'){const s=v.__ts.seconds,n=v.__ts.nanoseconds;return{seconds:s,nanoseconds:n,toDate(){return new Date(s*1e3+Math.floor(n/1e6))},toMillis(){return s*1e3+Math.floor(n/1e6)},toJSON(){return{__ts:{seconds:s,nanoseconds:n}}}};}const o={};for(const k in v)o[k]=rv(v[k]);return o;}return v;}
   async function rpc(fn, body){
-    const c = window.__SB, tok = await c.getToken();
-    const r = await fetch(c.url+'/rest/v1/rpc/'+fn, {method:'POST',
-      headers:{apikey:c.key, Authorization:'Bearer '+tok, 'Content-Type':'application/json'}, body:JSON.stringify(body)});
+    const c = window.__SB; let tok = await c.getToken(), r, forced=false;
+    for(let a=0;;a++){
+      try{ r = await fetch(c.url+'/rest/v1/rpc/'+fn, {method:'POST',
+        headers:{apikey:c.key, Authorization:'Bearer '+tok, 'Content-Type':'application/json'}, body:JSON.stringify(body)}); }
+      catch(e){ if(a<3){ await new Promise(x=>setTimeout(x,800*(a+1))); continue; } throw e; }
+      if(r.status===401 && !forced){ forced=true; try{ tok = await c.getToken(true); continue; }catch(e){} }
+      break;
+    }
     const j = await r.json().catch(()=>({}));
     if(!r.ok){ const e=new Error(j.message||r.statusText); e.code=j.code; throw e; }
     return j;
