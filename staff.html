@@ -8,7 +8,7 @@ button,select{font:inherit;border-radius:10px;border:1px solid #35507a;backgroun
 .tag{display:inline-block;border-radius:20px;padding:1px 10px;font-size:.85rem;background:#1b2a45}.ok{background:#12391f}.warn{background:#3d2e0b}
 #msg{position:sticky;top:8px;z-index:5;padding:10px 14px;border-radius:10px;margin:0 0 12px;display:none}#msg.ok{display:block;background:#12391f}#msg.err{display:block;background:#4a1620}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}small{color:#9fb0cc}
-</style></head><body><div class="wrap">
+@media(max-width:640px){body{padding:10px;font-size:16px}h1{font-size:1.2rem}button,select,input{min-height:44px;font-size:16px}.row>*{flex:1 1 100%}.card{padding:12px}table{font-size:.9rem}th,td{padding:6px 5px}a.back{display:inline-block;padding:10px 0}}@media(max-width:640px){table,tbody,tr{display:block;width:100%}tr:has(th){display:none}tr{border:1px solid #22304a;border-radius:10px;margin:0 0 10px;padding:4px 8px}td{display:flex;justify-content:space-between;gap:10px;border:0;padding:5px 2px}td::before{content:attr(data-label);color:#9fb0cc;flex:none}}</style></head><body><div class="wrap">
 <p><a class="back" href="./index.html">← العودة للوحة التحكم</a></p>
 <h1>إدارة الموظفين</h1><p class="sub">تعيين حساب الخزينة لكل موظف وفتح وردية له. الموافقة على الحسابات الجديدة وتحديد الأدوار من «مراجعة الطلبات» في لوحة التحكم.</p>
 <div id="msg" role="status"></div>
@@ -93,4 +93,4 @@ async function openShift(uid){
   msg('تم فتح وردية الموظف. رصيد الافتتاح هو الرصيد المسجل للحساب.');
 }
 load().catch(e=>{$('#staff').textContent='تعذر التحميل: '+(e.message||e)});
-</script></body></html>
+</script><script>(function(){const f=()=>document.querySelectorAll('table').forEach(t=>{const h=[...t.querySelectorAll('tr')].find(r=>r.querySelector('th'));if(!h)return;const L=[...h.querySelectorAll('th')].map(x=>x.innerText);t.querySelectorAll('tr').forEach(r=>[...r.querySelectorAll('td')].forEach((d,i)=>{if(L[i]&&d.getAttribute('data-label')!==L[i])d.setAttribute('data-label',L[i])}))});new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});f()})()</script></body></html>

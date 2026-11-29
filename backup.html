@@ -1,0 +1,53 @@
+<!doctype html><html lang="ar" dir="rtl"><head><script src="./sb-config.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>أجمل الهدايا | النسخ الاحتياطي</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;font-family:Cairo,Tahoma,Arial,sans-serif;background:#060A13;color:#e8edf7;padding:16px;line-height:1.6}
+.wrap{max-width:980px;margin:0 auto}h1{font-size:1.4rem;margin:0 0 4px}h2{font-size:1.1rem;margin:0 0 10px}p.sub{color:#9fb0cc;margin:0 0 16px}
+a.back{color:#9ecbff;text-decoration:none}.card{overflow-x:auto;background:#0e1626;border:1px solid #22304a;border-radius:14px;padding:16px;margin:0 0 16px}
+table{width:100%;border-collapse:collapse}th,td{text-align:right;padding:8px;border-bottom:1px solid #1d2a42;vertical-align:top}th{color:#9fb0cc;font-weight:600}
+button,select{font:inherit;border-radius:10px;border:1px solid #35507a;background:#16233a;color:#e8edf7;padding:7px 12px;cursor:pointer}button.pri{background:#1f6feb;border-color:#1f6feb}button:disabled{opacity:.5;cursor:default}
+.tag{display:inline-block;border-radius:20px;padding:1px 10px;font-size:.85rem;background:#1b2a45}.ok{background:#12391f}.warn{background:#3d2e0b}
+#msg{position:sticky;top:8px;z-index:5;padding:10px 14px;border-radius:10px;margin:0 0 12px;display:none}#msg.ok{display:block;background:#12391f}#msg.err{display:block;background:#4a1620}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}small{color:#9fb0cc}
+@media(max-width:640px){body{padding:10px;font-size:16px}h1{font-size:1.2rem}button,select,input{min-height:44px;font-size:16px}.row>*{flex:1 1 100%}.card{padding:12px}table{font-size:.9rem}th,td{padding:6px 5px}a.back{display:inline-block;padding:10px 0}}@media(max-width:640px){table,tbody,tr{display:block;width:100%}tr:has(th){display:none}tr{border:1px solid #22304a;border-radius:10px;margin:0 0 10px;padding:4px 8px}td{display:flex;justify-content:space-between;gap:10px;border:0;padding:5px 2px}td::before{content:attr(data-label);color:#9fb0cc;flex:none}}</style></head><body><div class="wrap"><p><a class="back" href="./index.html">← العودة للوحة التحكم</a></p><div id="msg" role="status"></div><h1>النسخ الاحتياطي</h1><p class="sub">نزّل نسخة كاملة من كل بيانات النظام على جهازك. احتفظ بها في مكان آمن: قاعدة Supabase المجانية لا تعمل نسخًا تلقائية.</p><div class="card"><div class="row"><button class="pri" id="bk">تنزيل نسخة كاملة (JSON)</button><button id="sl">تنزيل المبيعات (CSV)</button></div><p id="st"><small>آخر نسخة: —</small></p><div id="res"></div></div></div>
+<script>
+const C=window.__SB,KEY='sb-auth-session';
+const $=s=>document.querySelector(s);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=m=>(Number(m||0)/100).toFixed(2)+' ج.م';
+const ROLES={owner:'مالك',director:'مدير',employee:'موظف',cashier:'كاشير',customer:'عميل'};
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
+function jwt(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch{return{}}}
+async function token(){
+  if(!S||!S.access_token){location.href='./index.html';throw new Error('no session')}
+  if(Date.now()/1e3>(jwt(S.access_token).exp||0)-60){
+    const r=await fetch(C.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:C.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.refresh_token})});
+    const j=await r.json();if(!r.ok||!j.access_token){location.href='./index.html';throw new Error('session expired')}
+    S=j;localStorage.setItem(KEY,JSON.stringify(j));
+  }
+  return S.access_token;
+}
+async function rpc(fn,body){
+  const r=await fetch(C.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:C.key,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const t=await r.text();let j;try{j=JSON.parse(t)}catch{j=t}
+  if(!r.ok)throw new Error((j&&j.message)||('http '+r.status));return j;
+}
+const list=c=>rpc('tx_list',{p_collection:c,p_where:[],p_order:[],p_after:null,p_limit:500});
+const msg=(t,ok=true)=>{const m=$('#msg');m.className=ok?'ok':'err';m.textContent=t;scrollTo(0,0)};
+let ME=null;
+async function who(roles){const uid=jwt(await token()).sub;const me=(await rpc('tx_get',{p_paths:['users/'+uid]}))['users/'+uid];ME={uid,...(me&&me.data)};
+ if(!me||me.data.status!=='active'||!roles.includes(me.data.role)){document.body.innerHTML='<div class="wrap"><p>هذه الصفحة للمالك فقط.</p><p><a class="back" href="./index.html">← العودة</a></p></div>';throw new Error('forbidden')}}
+const COLS=['adjustments', 'barcodes', 'catalog_audit', 'categories', 'category_audit', 'inventory_scope_audit', 'movements', 'opening_stock', 'phase3_accounts', 'phase3_cancel_movements', 'phase3_cancel_postings', 'phase3_customers', 'phase3_fulfillment_audit', 'phase3_invoice_alias', 'phase3_machines', 'phase3_movements', 'phase3_order_audit', 'phase3_order_invoice_ids', 'phase3_order_reservations_v2', 'phase3_orders', 'phase3_postings', 'phase3_return_movements', 'phase3_return_postings', 'phase3_return_totals', 'phase3_returns', 'phase3_sale_cancellations', 'phase3_sales', 'phase3_service_invoice_ids', 'phase3_service_jobs', 'phase3_service_postings', 'phase3_service_postings_v2', 'phase3_setup_audit', 'phase3_tariffs', 'phase4_collection_postings', 'phase4_collection_reversal_refs', 'phase4_collection_reversals', 'phase4_collections', 'phase4_debt_invoice_ids', 'phase4_debt_opening_postings', 'phase4_debt_opening_void_postings', 'phase4_debt_opening_void_refs', 'phase4_debt_opening_voids', 'phase4_debt_openings', 'phase4_debt_receipt_postings', 'phase4_debt_receipt_reversal_postings', 'phase4_debt_receipt_reversal_refs', 'phase4_debt_receipt_reversals', 'phase4_debt_receipts', 'phase4_debt_states', 'phase4_finance', 'phase4_finance_reversal_refs', 'phase4_finance_reversals', 'phase4_purchase_movements', 'phase4_purchase_settlements', 'phase4_purchases', 'phase4_sale_collections', 'phase4_shift_closures', 'phase4_shifts', 'phase4_supplier_payment_reversal_refs', 'phase4_supplier_payment_reversals', 'phase4_supplier_return_movements', 'phase4_supplier_settlements', 'phase4_supplier_totals', 'phase5_backup_audit', 'product_audit', 'product_group_audit', 'product_groups', 'product_image_audit', 'product_images', 'product_private', 'product_private_audit', 'product_variant_audit', 'product_variants', 'products', 'reversal_audit', 'reversals', 'sale_states', 'sales', 'stock', 'stock_counts', 'stock_locations', 'supplier_audit', 'suppliers', 'tills', 'transfers', 'users', 'variant_color_claims', 'warehouse_audit', 'warehouses'];
+async function all(c){let out=[],after=null;for(;;){const r=await rpc('tx_list',{p_collection:c,p_where:[],p_order:[],p_after:after,p_limit:5000});out=out.concat(r);if(r.length<5000)break;after=[r[r.length-1].id]}return out}
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+const stamp=()=>new Date().toISOString().slice(0,16).replace(/[:T]/g,'-');
+let BUSY=false;
+$('#bk').onclick=async()=>{if(BUSY)return;BUSY=true;$('#bk').disabled=true;try{const data={app:'agmal-erp',exportedAt:new Date().toISOString(),by:ME.uid,collections:{}};let n=0;
+ for(const c of COLS){$('#st').innerHTML='<small>جارٍ القراءة: '+esc(c)+'</small>';const rows=await all(c);if(rows.length){data.collections[c]=rows;n+=rows.length}}
+ dl('agmal-backup-'+stamp()+'.json',JSON.stringify(data),'application/json');
+ $('#st').innerHTML='<small>تم التنزيل: '+n+' سجل من '+Object.keys(data.collections).length+' مجموعة.</small>';msg('تم تنزيل النسخة الاحتياطية الكاملة.')}catch(e){msg('تعذر التنزيل: '+(e.message||e),false)}finally{BUSY=false;$('#bk').disabled=false}};
+$('#sl').onclick=async()=>{if(BUSY)return;BUSY=true;try{const rows=await all('phase3_sales');const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const lines=[['رقم الفاتورة','التاريخ','الإجمالي','المدفوع','المتبقي','العميل'].map(q).join(',')];
+ for(const r of rows){const d=r.data,t=d.at&&d.at.__ts?new Date(d.at.__ts.seconds*1000).toISOString():(d.at||'');lines.push([d.number||r.id,t,(d.total||0)/100,(d.paid||0)/100,(d.due||0)/100,d.customer||''].map(q).join(','))}
+ dl('agmal-sales-'+stamp()+'.csv','\ufeff'+lines.join('\n'),'text/csv');msg('تم تنزيل ملف المبيعات.')}catch(e){msg('تعذر التنزيل: '+(e.message||e),false)}finally{BUSY=false}};
+who(['owner']).catch(e=>{});
+</script><script>(function(){const f=()=>document.querySelectorAll('table').forEach(t=>{const h=[...t.querySelectorAll('tr')].find(r=>r.querySelector('th'));if(!h)return;const L=[...h.querySelectorAll('th')].map(x=>x.innerText);t.querySelectorAll('tr').forEach(r=>[...r.querySelectorAll('td')].forEach((d,i)=>{if(L[i]&&d.getAttribute('data-label')!==L[i])d.setAttribute('data-label',L[i])}))});new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});f()})()</script></body></html>

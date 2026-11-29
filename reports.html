@@ -1,0 +1,64 @@
+<!doctype html><html lang="ar" dir="rtl"><head><script src="./sb-config.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>أجمل الهدايا | أجمل الهدايا | التقارير</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;font-family:Cairo,Tahoma,Arial,sans-serif;background:#060A13;color:#e8edf7;padding:16px;line-height:1.6}
+.wrap{max-width:980px;margin:0 auto}h1{font-size:1.4rem;margin:0 0 4px}h2{font-size:1.1rem;margin:0 0 10px}p.sub{color:#9fb0cc;margin:0 0 16px}
+a.back{color:#9ecbff;text-decoration:none}.card{overflow-x:auto;background:#0e1626;border:1px solid #22304a;border-radius:14px;padding:16px;margin:0 0 16px}
+table{width:100%;border-collapse:collapse}th,td{text-align:right;padding:8px;border-bottom:1px solid #1d2a42;vertical-align:top}th{color:#9fb0cc;font-weight:600}
+button,select{font:inherit;border-radius:10px;border:1px solid #35507a;background:#16233a;color:#e8edf7;padding:7px 12px;cursor:pointer}button.pri{background:#1f6feb;border-color:#1f6feb}button:disabled{opacity:.5;cursor:default}
+.tag{display:inline-block;border-radius:20px;padding:1px 10px;font-size:.85rem;background:#1b2a45}.ok{background:#12391f}.warn{background:#3d2e0b}
+#msg{position:sticky;top:8px;z-index:5;padding:10px 14px;border-radius:10px;margin:0 0 12px;display:none}#msg.ok{display:block;background:#12391f}#msg.err{display:block;background:#4a1620}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}small{color:#9fb0cc}
+@media(max-width:640px){body{padding:10px;font-size:16px}h1{font-size:1.2rem}button,select,input{min-height:44px;font-size:16px}.row>*{flex:1 1 100%}.card{padding:12px}table{font-size:.9rem}th,td{padding:6px 5px}a.back{display:inline-block;padding:10px 0}}@media(max-width:640px){table,tbody,tr{display:block;width:100%}tr:has(th){display:none}tr{border:1px solid #22304a;border-radius:10px;margin:0 0 10px;padding:4px 8px}td{display:flex;justify-content:space-between;gap:10px;border:0;padding:5px 2px}td::before{content:attr(data-label);color:#9fb0cc;flex:none}}</style></head><body><div class="wrap"><p><a class="back" href="./index.html">← العودة للوحة التحكم</a></p><div id="msg" role="status"></div><h1>التقارير والتحليلات</h1><p class="sub">مبنية على الفواتير المسجلة (الملغاة مستبعدة). <span id="ld">جارٍ التحميل...</span></p><div class="row" id="kp" style="align-items:stretch"></div><div class="card"><h2>المبيعات حسب اليوم</h2><table id="days"></table></div><div class="card"><h2>أعلى المنتجات</h2><table id="top"></table></div><div class="card"><h2>الديون حسب العميل</h2><table id="debt"></table></div><div class="card" id="net"></div></div>
+<script>
+const C=window.__SB,KEY='sb-auth-session';
+const $=s=>document.querySelector(s);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=m=>(Number(m||0)/100).toFixed(2)+' ج.م';
+const ROLES={owner:'مالك',director:'مدير',employee:'موظف',cashier:'كاشير',customer:'عميل'};
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
+function jwt(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch{return{}}}
+async function token(){
+  if(!S||!S.access_token){location.href='./index.html';throw new Error('no session')}
+  if(Date.now()/1e3>(jwt(S.access_token).exp||0)-60){
+    const r=await fetch(C.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:C.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.refresh_token})});
+    const j=await r.json();if(!r.ok||!j.access_token){location.href='./index.html';throw new Error('session expired')}
+    S=j;localStorage.setItem(KEY,JSON.stringify(j));
+  }
+  return S.access_token;
+}
+async function rpc(fn,body){
+  const r=await fetch(C.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:C.key,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const t=await r.text();let j;try{j=JSON.parse(t)}catch{j=t}
+  if(!r.ok)throw new Error((j&&j.message)||('http '+r.status));return j;
+}
+const list=c=>rpc('tx_list',{p_collection:c,p_where:[],p_order:[],p_after:null,p_limit:500});
+const msg=(t,ok=true)=>{const m=$('#msg');m.className=ok?'ok':'err';m.textContent=t;scrollTo(0,0)};
+let ME=null;
+async function who(roles){const uid=jwt(await token()).sub;const me=(await rpc('tx_get',{p_paths:['users/'+uid]}))['users/'+uid];ME={uid,...(me&&me.data)};
+ if(!me||me.data.status!=='active'||!roles.includes(me.data.role)){document.body.innerHTML='<div class="wrap"><p>هذه الصفحة للمالك فقط.</p><p><a class="back" href="./index.html">← العودة</a></p></div>';throw new Error('forbidden')}}
+
+const all=async c=>{let out=[],after=null;for(;;){const r=await rpc('tx_list',{p_collection:c,p_where:[],p_order:[],p_after:after,p_limit:5000});out=out.concat(r);if(r.length<5000)break;after=[r[r.length-1].id]}return out};
+const tsOf=d=>d&&d.at&&d.at.__ts?d.at.__ts.seconds*1000:0;
+const day=ms=>new Date(ms+2*36e5).toISOString().slice(0,10);
+const uuid=()=>crypto.randomUUID().replace(/-/g,'');
+
+(async()=>{try{await who(['owner','director']);
+ const sales=await all('phase3_sales');const canc=await all('phase3_sale_cancellations');
+ const cset=new Set(canc.map(r=>r.data.saleId||r.id));
+ const live=sales.filter(r=>!cset.has(r.id));
+ const sum=(a,f)=>a.reduce((s,r)=>s+(Number(f(r.data))||0),0);
+ const total=sum(live,d=>d.total),paid=sum(live,d=>d.paid),due=sum(live,d=>d.due),refund=sum(canc,d=>d.refund);
+ $('#kp').innerHTML=[['عدد الفواتير',live.length],['إجمالي المبيعات',money(total)],['المحصّل',money(paid)],['الديون المتبقية',money(due)],['فواتير ملغاة',canc.length]].map(([k,v])=>'<div class="card" style="flex:1;min-width:150px"><small>'+k+'</small><h2>'+esc(v)+'</h2></div>').join('');
+ const by={};for(const r of live){const k=day(tsOf(r.data));(by[k]=by[k]||{n:0,t:0,p:0}).n++;by[k].t+=r.data.total||0;by[k].p+=r.data.paid||0}
+ $('#days').innerHTML='<tr><th>اليوم</th><th>الفواتير</th><th>المبيعات</th><th>المحصّل</th></tr>'+Object.keys(by).sort().reverse().map(k=>'<tr><td>'+k+'</td><td>'+by[k].n+'</td><td>'+money(by[k].t)+'</td><td>'+money(by[k].p)+'</td></tr>').join('')||'<tr><td>لا توجد مبيعات بعد</td></tr>';
+ const pr={};for(const r of live)for(const l of (r.data.lines||[])){const k=l.name||l.product;const o=pr[k]=pr[k]||{q:0,t:0};o.q+=Number(l.baseQuantity||l.quantity||0);o.t+=Number(l.net||0)}
+ const top=Object.entries(pr).sort((x,y)=>y[1].t-x[1].t).slice(0,10);
+ $('#top').innerHTML='<tr><th>المنتج</th><th>الكمية</th><th>القيمة</th></tr>'+top.map(([k,o])=>'<tr><td>'+esc(k)+'</td><td>'+o.q+'</td><td>'+money(o.t)+'</td></tr>').join('');
+ const dm={};for(const r of live)if(r.data.due>0){const k=r.data.customer||'بدون عميل';dm[k]=(dm[k]||0)+r.data.due}
+ $('#debt').innerHTML='<tr><th>العميل</th><th>المتبقي</th></tr>'+(Object.entries(dm).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+money(v)+'</td></tr>').join('')||'<tr><td colspan=2>لا توجد ديون</td></tr>');
+ let ex=0;try{ex=sum(await all('phase5_expenses'),d=>d.amount)}catch{}
+ $('#net').innerHTML='<small>إجمالي المصروفات المسجلة: '+money(ex)+' ، صافي تقريبي (المحصّل - المصروفات): '+money(paid-ex)+'</small>';
+ $('#ld').textContent='';
+}catch(e){if(String(e.message)!=='forbidden')msg('تعذر تحميل التقرير: '+(e.message||e),false)}})();
+
+</script><script>(function(){const f=()=>document.querySelectorAll('table').forEach(t=>{const h=[...t.querySelectorAll('tr')].find(r=>r.querySelector('th'));if(!h)return;const L=[...h.querySelectorAll('th')].map(x=>x.innerText);t.querySelectorAll('tr').forEach(r=>[...r.querySelectorAll('td')].forEach((d,i)=>{if(L[i]&&d.getAttribute('data-label')!==L[i])d.setAttribute('data-label',L[i])}))});new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});f()})()</script></body></html>
