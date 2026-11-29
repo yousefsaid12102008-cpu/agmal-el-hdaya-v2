@@ -1,0 +1,26 @@
+// Supabase store shim: replaces Firestore-backed phase3/4 store. Config via window.__SB = {url,key,getToken}
+(function(){
+function rv(v){if(v&&typeof v==='object'){if(Array.isArray(v))return v.map(rv);if(v.__ts&&typeof v.__ts.seconds==='number'){const s=v.__ts.seconds,n=v.__ts.nanoseconds;return{seconds:s,nanoseconds:n,toDate(){return new Date(s*1e3+Math.floor(n/1e6))},toMillis(){return s*1e3+Math.floor(n/1e6)},toJSON(){return{__ts:{seconds:s,nanoseconds:n}}}};}const o={};for(const k in v)o[k]=rv(v[k]);return o;}return v;}
+  async function rpc(fn, body){
+    const c = window.__SB, tok = await c.getToken();
+    const r = await fetch(c.url+'/rest/v1/rpc/'+fn, {method:'POST',
+      headers:{apikey:c.key, Authorization:'Bearer '+tok, 'Content-Type':'application/json'}, body:JSON.stringify(body)});
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok){ const e=new Error(j.message||r.statusText); e.code=j.code; throw e; }
+    return j;
+  }
+  async function transaction(fn){
+    for(let a=0;;a++){
+      const reads={}, ops=[], cache={};
+      const t={
+        async get(p){ if(!(p in reads)){ const ps=[p]; let m=p.match(/^stock\/[^~\/]+~(.+)$/); if(m) globalThis.__sbLastWh=m[1]; m=p.match(/^products\/([^\/]+)$/); if(m){ const id=m[1]; for(const x of ['product_variants/'+id, globalThis.__sbLastWh?'stock/'+id+'~'+globalThis.__sbLastWh:null]) if(x&&!(x in reads)) ps.push(x); } const res=await rpc('tx_get',{p_paths:ps}); for(const q of ps){ const g=res[q]; reads[q]=g?g.version:0; cache[q]=g?rv(g.data):undefined; } } return cache[p]; },
+        set(p,d){ ops.push({op:'set',path:p,data:d}); },
+        update(p,d){ ops.push({op:'update',path:p,data:d}); }
+      };
+      let out; try{ out = await fn(t); }catch(e){ console.log('TXERR',e.code||'',e.message); throw e; }
+      try { await rpc('tx_commit',{p_expect:reads,p_ops:ops}); return out; }
+      catch(e){ if(e.code==='40001' && a<20) continue; throw e; }
+    }
+  }
+  globalThis.__sbStore = { transaction }; globalThis.__sbRpc = rpc; globalThis.__sbRv = rv;
+})();

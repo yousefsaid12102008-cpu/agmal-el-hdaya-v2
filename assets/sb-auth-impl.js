@@ -1,0 +1,39 @@
+// Firebase-Auth-compatible shim over Supabase Auth REST (prototype). Config: window.__SB={url,key}
+const C=()=>globalThis.__SB||(globalThis.window&&window.__SB);
+const KEY='sb-auth-session';
+const mem={};const store={get:k=>{try{return localStorage.getItem(k)}catch{return mem[k]||null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{mem[k]=v}},del:k=>{try{localStorage.removeItem(k)}catch{delete mem[k]}}};
+const listeners=new Set();
+const err=(code,msg)=>Object.assign(new Error(msg||code),{code});
+const mapErr=(j,st)=>{const m=(j.error_code||j.msg||j.message||'').toString();
+  if(/invalid_credentials|invalid login/i.test(m))return err('auth/invalid-credential');
+  if(/weak_password/i.test(m))return err('auth/weak-password');
+  if(/user_already_exists|already registered/i.test(m))return err('auth/email-already-in-use');
+  if(/validation_failed|invalid.*email/i.test(m))return err('auth/invalid-email');
+  if(/over_.*rate_limit|too many|rate limit/i.test(m)||st===429)return err('auth/too-many-requests');
+  return err('auth/internal-error',m||('http '+st));};
+async function call(path,{method='POST',body,token}={}){const c=C();let r;try{r=await fetch(c.url+'/auth/v1/'+path,{method,headers:{apikey:c.key,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined});}catch{throw err('auth/network-request-failed');}
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw mapErr(j,r.status);return j;}
+const jwt=t=>{try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch{return{}}};
+export const auth={currentUser:null,app:{options:{}},_s:null,authStateReady(){return _ready}};
+function setSession(s){auth._s=s;if(!s){auth.currentUser=null;store.del(KEY);}else{store.set(KEY,JSON.stringify(s));const u=s.user,cl=jwt(s.access_token);
+  auth.currentUser={uid:u.id,email:u.email,displayName:u.user_metadata?.displayName||null,emailVerified:!!u.email_confirmed_at,
+    async getIdToken(force){if(force||Date.now()/1e3>(jwt(auth._s.access_token).exp||0)-60)await refresh();return auth._s.access_token;},
+    async getIdTokenResult(){const t=await this.getIdToken();const c=jwt(t);return{token:t,claims:{...c,auth_time:c.iat,email:u.email,email_verified:!!auth.currentUser.emailVerified}};}};}
+  listeners.forEach(f=>{try{f(auth.currentUser)}catch{}});}
+async function refresh(){const j=await call('token?grant_type=refresh_token',{body:{refresh_token:auth._s.refresh_token}});setSession(j);}
+let _ready=Promise.resolve();
+async function takeHash(){try{const h=(globalThis.location&&location.hash||'').replace(/^#/,'');if(!/access_token=/.test(h))return;const q=new URLSearchParams(h);const at=q.get('access_token'),rt=q.get('refresh_token');history.replaceState(null,'',location.pathname+location.search);if(!at)return;const u=await call('user',{method:'GET',token:at});setSession({access_token:at,refresh_token:rt,expires_in:+q.get('expires_in')||3600,token_type:'bearer',user:u});}catch(e){try{history.replaceState(null,'',location.pathname+location.search)}catch{}}}
+export function init(){try{const s=JSON.parse(store.get(KEY)||'null');if(s?.access_token){auth._s=s;setSession(s);}}catch{}
+  _ready=takeHash();
+  const c=C(); if(c) c.getToken=async()=>{if(!auth.currentUser)throw err('auth/unauthenticated');return auth.currentUser.getIdToken();};}
+export async function signInWithEmailAndPassword(a,email,pw){const j=await call('token?grant_type=password',{body:{email,password:pw}});setSession(j);return{user:auth.currentUser};}
+export async function createUserWithEmailAndPassword(a,email,pw){const j=await call('signup',{body:{email,password:pw}});if(!j.access_token){// confirmation required: sign in attempt
+  try{return await signInWithEmailAndPassword(a,email,pw);}catch(e){throw e;}}setSession(j);return{user:auth.currentUser};}
+export async function sendEmailVerification(u){await call('resend',{body:{type:'signup',email:u.email}});}
+export async function sendPasswordResetEmail(a,email){await call('recover',{body:{email}});}
+export async function reload(u){const j=await call('user',{method:'GET',token:await auth.currentUser.getIdToken()});setSession({...auth._s,user:j});}
+export async function signOut(){const t=auth._s?.access_token;try{if(t)await call('logout',{token:t});}catch{}setSession(null);}
+export function onAuthStateChanged(a,cb){listeners.add(cb);_ready.then(()=>{if(listeners.has(cb))cb(auth.currentUser)});return()=>listeners.delete(cb);}
+export async function signInWithPopup(){const c=C();const back=location.origin+location.pathname;location.href=c.url+'/auth/v1/authorize?provider=google&scopes='+encodeURIComponent('openid email profile')+'&redirect_to='+encodeURIComponent(back)+'&prompt=select_account';return new Promise(()=>{});}
+export class GoogleAuthProvider{addScope(){}}
+export async function updatePassword(u,pw){await call('user',{method:'PUT',token:await u.getIdToken(),body:{password:pw}});}
