@@ -22,7 +22,7 @@ async function token(){
   if(Date.now()/1e3>(jwt(S.access_token).exp||0)-60){
     const r=await fetch(C.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:C.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.refresh_token})});
     const j=await r.json();if(!r.ok||!j.access_token){location.href='./index.html';throw new Error('session expired')}
-    S=j;localStorage.setItem(KEY,JSON.stringify(j));
+    S=j;localStorage.setItem(KEY,JSON.stringify(j));try{const q=indexedDB.open('agmal-auth',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>q.result.transaction('kv','readwrite').objectStore('kv').put(JSON.stringify(j),KEY)}catch{}
   }
   return S.access_token;
 }
