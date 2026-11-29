@@ -32,7 +32,10 @@ export function runTransaction(db,fn){return globalThis.__sbStore.transaction(as
   return fn(tx);});}
 export function setDoc(ref,data,opts){return globalThis.__sbStore.transaction(async t=>{ if(opts&&opts.merge)t.update(ref.path,data); else t.set(ref.path,data); });}
 const mkSnap=(r)=>{const d=rv(r.data);return{metadata:{fromCache:false,hasPendingWrites:false},id:r.id,exists:()=>true,data:()=>d,ref:null,version:r.version};};
-export async function getDoc(ref){const g=(await R()('tx_get',{p_paths:[ref.path]}))[ref.path];
+async function pubDirOpen(){const c=window.__SB;const r=await fetch(c.url+'/rest/v1/rpc/public_director_open',{method:'POST',headers:{apikey:c.key,Authorization:'Bearer '+c.key,'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw new Error('public_director_open '+r.status);return r.json();}
+export async function getDoc(ref){let g;
+  if(ref.path==='role_availability/director'&&!(globalThis.__sbHasAuth&&globalThis.__sbHasAuth())){g=(await pubDirOpen())?{data:{open:true},version:1}:null;}
+  else g=(await R()('tx_get',{p_paths:[ref.path]}))[ref.path];
   if(!g)return{metadata:{fromCache:false,hasPendingWrites:false},id:ref.id,exists:()=>false,data:()=>undefined,ref};const s=mkSnap({id:ref.id,data:g.data,version:g.version});s.ref=ref;return s;}
 export const getDocFromServer=getDoc;
 async function run(q){

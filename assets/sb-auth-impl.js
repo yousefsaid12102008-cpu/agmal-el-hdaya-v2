@@ -21,6 +21,7 @@ const mapErr=(j,st)=>{const m=(j.error_code||j.msg||j.message||'').toString();
 async function call(path,{method='POST',body,token}={}){const c=C();let r;try{r=await fetch(c.url+'/auth/v1/'+path,{method,headers:{apikey:c.key,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined});}catch{throw err('auth/network-request-failed');}
   const j=await r.json().catch(()=>({}));if(!r.ok)throw mapErr(j,r.status);return j;}
 const jwt=t=>{try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch{return{}}};
+globalThis.__sbHasAuth=()=>!!(typeof auth!=='undefined'&&auth.currentUser);
 export const auth={currentUser:null,app:{options:{}},_s:null,authStateReady(){return _ready}};
 function setSession(s){auth._s=s;if(!s){auth.currentUser=null;store.del(KEY);idb.del(KEY);}else{store.set(KEY,JSON.stringify(s));idb.set(KEY,JSON.stringify(s));const u=s.user,cl=jwt(s.access_token);
   auth.currentUser={uid:u.id,email:u.email,displayName:u.user_metadata?.displayName||null,emailVerified:!!u.email_confirmed_at,
