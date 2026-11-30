@@ -14,3 +14,8 @@ self.addEventListener('fetch',e=>{
   e.respondWith((async()=>{const c=await caches.open(V);const hit=await c.match(r);
     const net=fetch(r).then(x=>{if(x.ok)c.put(r,x.clone());return x}).catch(()=>hit);
     return hit||net})())});
+
+self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(_){d={title:'مكتبة أجمل الهدايا',body:e.data?e.data.text():''}}
+  e.waitUntil(self.registration.showNotification(d.title||'مكتبة أجمل الهدايا',{body:d.body||'',icon:'./icon-192.png',badge:'./icon-192.png',dir:'rtl',lang:'ar',data:{url:d.url||'./'}}))});
+self.addEventListener('notificationclick',e=>{e.notification.close();const u=new URL((e.notification.data&&e.notification.data.url)||'./',self.registration.scope).href;
+  e.waitUntil((async()=>{const cs=await clients.matchAll({type:'window',includeUncontrolled:true});for(const c of cs){if(c.url.startsWith(self.registration.scope)){await c.focus();try{await c.navigate(u)}catch(_){}return}}await clients.openWindow(u)})())});

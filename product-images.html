@@ -1,0 +1,30 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>صور المنتجات | Product images</title>
+<script src="./sb-config.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0b0b;color:#f3e9c6;font-family:Cairo,sans-serif;padding:14px}
+h1{color:#d4af37;font-size:20px;margin:0 0 10px}input[type=text],input[type=email],input[type=password]{width:100%;background:#161616;border:1px solid #333;border-radius:12px;padding:10px 14px;color:#f3e9c6;font:600 15px Cairo;margin-bottom:8px}
+.btn{background:#d4af37;color:#000;border:0;border-radius:10px;padding:9px 14px;font:900 13px Cairo;cursor:pointer}.ghost{background:#1d1d1d;color:#d4af37;border:1px solid #333}
+.row{display:flex;align-items:center;gap:10px;background:#141414;border:1px solid #2c2c2c;border-radius:14px;padding:8px;margin:8px 0}
+.th{width:64px;height:64px;background:#fff;border-radius:10px;display:grid;place-items:center;color:#999;font-size:11px;overflow:hidden;flex:none}.th img{width:100%;height:100%;object-fit:contain}
+.nm{flex:1;min-width:0}.nm b{display:block;font-size:14px}.nm small{color:#9a8f6a}.st{font-size:12px;color:#d4af37}
+.wrap{max-width:720px;margin:auto}.err{color:#ff8a80;font-size:13px}label.btn{display:inline-block}
+</style></head><body><div class="wrap"><h1>صور المنتجات · Product images</h1>
+<div id="login"><input id="em" type="email" placeholder="البريد الإلكتروني / Email"><input id="pw" type="password" placeholder="كلمة المرور / Password"><button class="btn" id="go">دخول / Sign in</button><div class="err" id="err"></div></div>
+<div id="app" style="display:none"><input id="q" type="text" placeholder="بحث / Search"><div id="list"></div></div></div>
+<script>
+const S=window.__SB,$=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let sess=JSON.parse(localStorage.pi_sess||'null'),prods=[];
+async function auth(path,body){const r=await fetch(S.url+'/auth/v1/'+path,{method:'POST',headers:{apikey:S.key,'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.msg||j.error_description||'auth');return j}
+function save(j){sess={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in-60)*1000};localStorage.pi_sess=JSON.stringify(sess)}
+async function tok(){if(Date.now()>sess.exp)save(await auth('token?grant_type=refresh_token',{refresh_token:sess.rt}));return sess.at}
+async function rpc(fn,b){const r=await fetch(S.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:S.key,Authorization:'Bearer '+await tok(),'Content-Type':'application/json'},body:JSON.stringify(b||{})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||r.statusText);return j}
+function compress(file){return new Promise((res,rej)=>{const im=new Image();im.onload=async()=>{let w=im.width,h=im.height,m=900;if(Math.max(w,h)>m){const k=m/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k)}const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);let q=.85,b;for(let i=0;i<6;i++){b=await new Promise(r=>c.toBlob(r,'image/jpeg',q));if(b.size<=150*1024)break;q-=.12}if(!b||b.size>150*1024)return rej(new Error('الصورة كبيرة بعد الضغط، اختار صورة أصغر'));res(b)};im.onerror=()=>rej(new Error('bad image'));im.src=URL.createObjectURL(file)})}
+async function upload(id,file,st){try{st.textContent='ضغط… / compressing';const b=await compress(file);st.textContent='رفع '+Math.round(b.size/1024)+'KB…';const name=id+'-'+Date.now()+'.jpg';const r=await fetch(S.url+'/storage/v1/object/product-images/'+name,{method:'POST',headers:{apikey:S.key,Authorization:'Bearer '+await tok(),'Content-Type':'image/jpeg','x-upsert':'true'},body:b});if(!r.ok)throw new Error('upload '+r.status+' '+(await r.text()).slice(0,80));const url=S.url+'/storage/v1/object/public/product-images/'+name;await rpc('set_product_image',{p_id:id,p_url:url});const p=prods.find(x=>x.id===id);p.data.image=url;st.textContent='✓ تم / done ('+Math.round(b.size/1024)+'KB)';draw()}catch(e){st.textContent='✗ '+e.message}}
+function draw(){const t=$('q').value.trim().toLowerCase();$('list').innerHTML=prods.filter(p=>!t||((p.data.name||'')+(p.data.code||'')).toLowerCase().includes(t)).map(p=>`<div class="row"><div class="th">${p.data.image?`<img src="${esc(p.data.image)}">`:'لا صورة'}</div><div class="nm"><b>${esc(p.data.name)}</b><small>${esc(p.data.code)}</small><div class="st" id="s${esc(p.id)}"></div></div><label class="btn">${p.data.image?'تغيير':'رفع'}<input type="file" accept="image/*" data-u="${esc(p.id)}" hidden></label>${p.data.image?`<button class="btn ghost" data-r="${esc(p.id)}">حذف</button>`:''}</div>`).join('')}
+document.addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.u;if(id&&e.target.files[0])upload(id,e.target.files[0],$('s'+id))});
+document.addEventListener('click',async e=>{const id=e.target.dataset&&e.target.dataset.r;if(id){try{await rpc('set_product_image',{p_id:id,p_url:null});prods.find(x=>x.id===id).data.image=null;draw()}catch(x){$('s'+id).textContent='✗ '+x.message}}});
+$('q').oninput=draw;
+async function load(){try{prods=await rpc('tx_list',{p_collection:'products',p_where:[],p_order:[],p_after:null,p_limit:2000});$('login').style.display='none';$('app').style.display='block';draw()}catch(e){$('err').textContent='هذه الصفحة للمالك/المدير فقط. '+e.message;$('login').style.display='block'}}
+$('go').onclick=async()=>{$('err').textContent='';try{save(await auth('token?grant_type=password',{email:$('em').value.trim(),password:$('pw').value}));load()}catch(e){$('err').textContent='بيانات الدخول غير صحيحة'}};
+if(sess)load();
+</script></body></html>
