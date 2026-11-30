@@ -45,15 +45,18 @@ const q=new URLSearchParams(location.search);const NOW=q.get('asof')?Date.parse(
 function waPhone(p){let d=String(p||'').replace(/\D/g,'');if(!d)return '';if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d='20'+d.slice(1);return d}
 let ROWS=[];
 async function load(){
- const [cu,rc,op,sa,canc,rem]=await Promise.all([all('phase3_customers'),all('phase4_debt_receipts'),all('phase4_debt_openings'),all('phase3_sales'),all('phase3_sale_cancellations'),all(COLL)]);
+ const [cu,rc,op,sa,canc,rem,sj,od]=await Promise.all([all('phase3_customers'),all('phase4_debt_receipts'),all('phase4_debt_openings'),all('phase3_sales'),all('phase3_sale_cancellations'),all(COLL),all('phase3_service_jobs'),all('phase3_orders')]);
  const cancelled=new Set(canc.map(r=>r.id));const R=Object.fromEntries(rem.map(r=>[r.id,r.data]));
- const lastPay={},first={};
+ const lastPay={},first={},lastDebt={};
  const upd=(o,c,ms)=>{if(c&&ms)o[c]=Math.max(o[c]||0,ms)};const low=(o,c,ms)=>{if(c&&ms)o[c]=Math.min(o[c]||Infinity,ms)};
  for(const r of rc)upd(lastPay,r.data.customer,tsMs(r.data.at));
  for(const r of sa){const d=r.data;if(cancelled.has(r.id)||!d.customer)continue;const ms=tsMs(d.at);if(Number(d.paid)>0)upd(lastPay,d.customer,ms);if(Number(d.due)>0)low(first,d.customer,ms)}
- for(const r of op)low(first,r.data.customer,tsMs(r.data.at)||Date.parse(r.data.occurredOn));
+ for(const r of sa){const d=r.data;if(cancelled.has(r.id)||!d.customer||!(Number(d.due)>0))continue;upd(lastDebt,d.customer,tsMs(d.at))}
+ for(const r of sj){const d=r.data;if(!d.customer||!(Number(d.due)>0))continue;upd(lastDebt,d.customer,tsMs(d.at))}
+ for(const r of od){const d=r.data;if(!d.customer||d.status!=='delivered'||!(Number(d.due)>0))continue;upd(lastDebt,d.customer,tsMs(d.at))}
+ for(const r of op)upd(lastDebt,r.data.customer,Date.parse(r.data.occurredOn)||tsMs(r.data.at));
  ROWS=cu.filter(r=>r.data.active!==false&&Number(r.data.due)>0).map(r=>{const d=r.data,m=R[r.id]||{};
-  const ref=Math.max(lastPay[r.id]||0,m.last||0)||first[r.id]||0;const days=ref?Math.floor((NOW-ref)/DAY):0;
+  const ref=Math.max(lastPay[r.id]||0,lastDebt[r.id]||0,m.last||0);const days=ref?Math.floor((NOW-ref)/DAY):0;
   return{id:r.id,name:d.name||r.id,due:Number(d.due),phone:m.phone||d.phone||'',last:lastPay[r.id]||0,rem:m.last||0,count:m.count||0,days,over:days>=DAYS,ver:r.version}}).sort((a,b)=>b.days-a.days);
  draw()}
 function row(r,over){const wa=waPhone(r.phone);
