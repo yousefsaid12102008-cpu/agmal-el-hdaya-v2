@@ -23,7 +23,13 @@ function rv(v){if(v&&typeof v==='object'){if(Array.isArray(v))return v.map(rv);i
         update(p,d){ ops.push({op:'update',path:p,data:d}); }
       };
       let out; try{ out = await fn(t); }catch(e){ console.log('TXERR',e.code||'',e.message); throw e; }
-      try { await rpc('tx_commit',{p_expect:reads,p_ops:ops}); return out; }
+      try {
+        // self-registration: new accounts are not active, so tx_commit denies the users write; use the server-side register_profile function
+        const um = ops.length>=1 && ops[0].op==='set' && /^users\/[^\/]+$/.test(ops[0].path) ? ops[0] : null;
+        if(um && um.data && um.data.status==='pending' && um.data.role==='customer' && reads[um.path]===0 && ['customer','employee'].includes(um.data.requestedRole) && ops.slice(1).every(o=>o.op==='set' && /^audit_logs\//.test(o.path))){
+          await rpc('register_profile',{p_requested_role:um.data.requestedRole}); return out;
+        }
+        await rpc('tx_commit',{p_expect:reads,p_ops:ops}); return out; }
       catch(e){ if(e.code==='40001' && a<20) continue; throw e; }
     }
   }
