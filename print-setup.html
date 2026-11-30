@@ -1,0 +1,90 @@
+<!doctype html><html lang="ar" dir="rtl"><head><script src="./sb-config.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>أجمل الهدايا | تعديل التعريفة والماكينة</title>
+<style>
+@font-face{font-family:Cairo;src:url(./assets/10-printv2-cairo-4-D0xDecIt.ttf);font-weight:200 1000}
+:root{color-scheme:dark;--bg:#060a13;--panel:#111722;--text:#f4f1e9;--muted:#b5b9c2;--gold:#e9bd72;--gold2:#bd9149;--line:#29303c}
+*{box-sizing:border-box}body{margin:0;font-family:Cairo,Tahoma,Arial,sans-serif;background:radial-gradient(circle at 80% -10%,#1a2233 0,var(--bg) 55%);color:var(--text);padding:18px;line-height:1.7;min-height:100vh}
+.wrap{max-width:860px;margin:0 auto}a.back{color:var(--gold);text-decoration:none;font-weight:700}
+h1{font-size:1.5rem;margin:8px 0 2px;color:var(--text)}p.sub{color:var(--muted);margin:0 0 18px;font-size:.95rem}
+h2{font-size:1.05rem;margin:0 0 12px;color:var(--gold)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 16px}
+.box{border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 12px;background:#0c121c}
+.box b{font-size:1.05rem}.tag{display:inline-block;border-radius:20px;padding:0 10px;font-size:.8rem;border:1px solid var(--gold2);color:var(--gold);margin-inline-start:6px}.tag.warn{border-color:#8a4b4b;color:#e9a0a0}
+small{color:var(--muted)}.f{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px 0}
+.f label{display:block;color:var(--muted);font-size:.85rem}
+input[type=number],input[type=text]{width:100%;background:#080b12;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;margin-top:4px}
+input:focus{outline:0;border-color:var(--gold)}
+details{margin:6px 0}summary{cursor:pointer;color:var(--gold);font-weight:700;padding:6px 0}
+button{font:inherit;font-weight:700;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);padding:10px 16px;cursor:pointer;min-height:44px}
+button.pri{background:linear-gradient(135deg,#f0c97f,#c9994e);color:#16110a;border:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.row>*{flex:1}
+#msg{position:sticky;top:8px;z-index:5;padding:10px 14px;border-radius:12px;margin:0 0 12px;display:none;font-weight:700}#msg.ok{display:block;background:#10281c;border:1px solid #2f7a52;color:#9be0b6}#msg.err{display:block;background:#33151a;border:1px solid #8a3a47;color:#f0a9b3}
+@media(max-width:480px){body{padding:12px}.f{grid-template-columns:1fr 1fr}}
+</style></head><body><div class="wrap">
+<p><a class="back" href="./index.html">← العودة للوحة التحكم</a></p>
+<h1>تعديل التعريفة والماكينة</h1><p class="sub">التعديل يسري على الأعمال الجديدة فقط. الفواتير السابقة لا تتغير.</p>
+<div id="msg" role="status"></div>
+<div class="card"><h2>تعريفات الطباعة</h2><div id="tar">جارٍ التحميل…</div></div>
+<div class="card"><h2>ماكينات الطباعة</h2><div id="mac">جارٍ التحميل…</div></div>
+</div>
+
+<script>
+const C=window.__SB,KEY='sb-auth-session';
+const $=s=>document.querySelector(s);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=m=>(Number(m||0)/100).toFixed(2)+' ج.م';
+const ROLES={owner:'مالك',director:'مدير',employee:'موظف',cashier:'كاشير',customer:'عميل'};
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
+function jwt(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch{return{}}}
+async function token(){
+  if(!S||!S.access_token){location.href='./index.html';throw new Error('no session')}
+  if(Date.now()/1e3>(jwt(S.access_token).exp||0)-60){
+    const r=await fetch(C.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:C.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.refresh_token})});
+    const j=await r.json();if(!r.ok||!j.access_token){location.href='./index.html';throw new Error('session expired')}
+    S=j;localStorage.setItem(KEY,JSON.stringify(j));try{const q=indexedDB.open('agmal-auth',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>q.result.transaction('kv','readwrite').objectStore('kv').put(JSON.stringify(j),KEY)}catch{}
+  }
+  return S.access_token;
+}
+async function rpc(fn,body){
+  const r=await fetch(C.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:C.key,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const t=await r.text();let j;try{j=JSON.parse(t)}catch{j=t}
+  if(!r.ok)throw new Error((j&&j.message)||('http '+r.status));return j;
+}
+const list=c=>rpc('tx_list',{p_collection:c,p_where:[],p_order:[],p_after:null,p_limit:500});
+const msg=(t,ok=true)=>{const m=$('#msg');m.className=ok?'ok':'err';m.textContent=t;scrollTo(0,0)};
+
+let TAR=[],MAC=[],BUSY=false;
+const eg=m=>(Number(m||0)/100);
+const pi=v=>{const n=Number(String(v).replace(',','.'));if(!Number.isFinite(n)||n<0||n>1e6)throw new Error('رقم غير صحيح');return Math.round(n*100)};
+async function load(){
+  const uid=jwt(await token()).sub;
+  const me=(await rpc('tx_get',{p_paths:['users/'+uid]}))['users/'+uid];
+  if(!me||me.data.status!=='active'||!['owner','director'].includes(me.data.role)){document.body.innerHTML='<div class="wrap"><p>هذه الصفحة للمالك والمدير فقط.</p><p><a class="back" href="./index.html">← العودة</a></p></div>';return}
+  await reload();
+}
+async function reload(){[TAR,MAC]=await Promise.all([list('phase3_tariffs'),list('phase3_machines')]);render()}
+function fld(id,l,v,step){return `<div><label>${l}<input type="number" step="${step||'0.01'}" min="0" id="${id}" value="${v}"></label></div>`}
+function render(){
+  $('#tar').innerHTML=TAR.length?TAR.map(t=>{const d=t.data,sh=d.pricingMode==='sheet',id=esc(t.id);
+    return `<div class="box"><b>${esc(d.name)}</b> <span class="tag ${d.active===false?'warn':'ok'}">${d.active===false?'موقوفة':'مفعّلة'}</span> <small>${esc((d.paperTypes||[]).join('، '))} ${sh?'· تسعير بالورقة':'· تسعير بالطبعة'}</small>
+    <div class="f">${sh?fld('ss-'+id,'سعر الوجه الواحد (ج.م)',eg(d.singleSheetPrice))+fld('ds-'+id,'سعر الوجهين (ج.م)',eg(d.duplexSheetPrice)):fld('pr-'+id,'سعر الطبعة (ج.م)',eg(d.price))}
+    </div><details><summary>التكلفة (للأرباح فقط)</summary><div class="f">${sh?fld('cs-'+id,'تكلفة الوجه الواحد',eg(d.costSinglePiastres))+fld('cd-'+id,'تكلفة الوجهين',eg(d.costDuplexPiastres)):''}${fld('pc-'+id,'تكلفة الورق للورقة',eg(d.paperCostPerSheet))}${fld('mc-'+id,'تكلفة الماكينة للطبعة',eg(d.machineCostPerImpression))}</div></details>
+    <div class="row"><button class="pri" data-t="${id}">حفظ التعريفة</button><button data-ta="${id}">${d.active===false?'تفعيل':'إيقاف'}</button></div></div>`}).join(''):'<p>لا توجد تعريفات. أنشئها من «إعداد الطباعة».</p>';
+  $('#mac').innerHTML=MAC.length?MAC.map(m=>{const d=m.data,id=esc(m.id);const tn=(TAR.find(t=>t.id===d.tariff)||{data:{name:d.tariff}}).data.name;
+    return `<div class="box"><b>${esc(d.name)}</b> <span class="tag ${d.active===false?'warn':'ok'}">${d.active===false?'موقوفة':'مفعّلة'}</span> <small>التعريفة: ${esc(tn)}</small>
+    <div class="f"><div><label>الاسم<input type="text" id="mn-${id}" value="${esc(d.name)}" maxlength="120"></label></div>${fld('ct-'+id,'عداد الماكينة الحالي',d.counter??0,'1')}</div>
+    <div class="row"><button class="pri" data-m="${id}">حفظ الماكينة</button></div><small>تغيير العداد تصحيح يدوي. استخدمه فقط لو العداد الفعلي مختلف.</small></div>`}).join(''):'<p>لا توجد ماكينات.</p>';
+  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>act(()=>saveT(b.dataset.t)));
+  document.querySelectorAll('[data-ta]').forEach(b=>b.onclick=()=>act(()=>toggleT(b.dataset.ta)));
+  document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>act(()=>saveM(b.dataset.m)));
+}
+async function act(fn){if(BUSY)return;BUSY=true;try{await fn();await reload()}catch(e){msg('تعذر الحفظ: '+(e.message||e),false)}finally{BUSY=false}}
+async function upd(path,patch){const g=(await rpc('tx_get',{p_paths:[path]}))[path];if(!g)throw new Error('غير موجود');
+  await rpc('tx_commit',{p_expect:{[path]:g.version},p_ops:[{op:'update',path,data:{...patch,version:(g.data.version||0)+1}}]})}
+async function saveT(id){const t=TAR.find(x=>x.id===id).data,v=k=>$('#'+k+'-'+id).value;let p={paperCostPerSheet:pi(v('pc')),machineCostPerImpression:pi(v('mc'))};
+  if(t.pricingMode==='sheet'){p.singleSheetPrice=pi(v('ss'));p.duplexSheetPrice=pi(v('ds'));if(t.costSinglePiastres!==undefined){p.costSinglePiastres=pi(v('cs'));p.costDuplexPiastres=pi(v('cd'))}}else p.price=pi(v('pr'));
+  await upd('phase3_tariffs/'+id,p);msg('تم حفظ التعريفة. تسري على الأعمال الجديدة فقط.')}
+async function toggleT(id){const t=TAR.find(x=>x.id===id).data;await upd('phase3_tariffs/'+id,{active:t.active===false});msg('تم التحديث')}
+async function saveM(id){const n=$('#mn-'+id).value.trim();const c=Number($('#ct-'+id).value);if(!n||n.length>120)throw new Error('اسم غير صحيح');if(!Number.isSafeInteger(c)||c<0)throw new Error('عداد غير صحيح');
+  await upd('phase3_machines/'+id,{name:n,counter:c});msg('تم حفظ الماكينة')}
+load().catch(e=>{msg('تعذر التحميل: '+(e.message||e),false)});
+</script></body></html>
