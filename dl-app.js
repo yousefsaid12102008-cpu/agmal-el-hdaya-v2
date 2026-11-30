@@ -6,4 +6,6 @@ document.head.appendChild(s);
 var a=document.createElement('a');a.id='dl-app-btn';a.href='./download.html';a.setAttribute('aria-label','تحميل البرنامج Download app');
 a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg><span>تحميل البرنامج<small>Download app</small></span>';
 document.body.appendChild(a);
+function li(){try{return !!localStorage.getItem('sb-auth-session')}catch(e){return false}}
+function sync(){a.style.display=li()?'none':''}sync();setInterval(sync,1500);
 })();
