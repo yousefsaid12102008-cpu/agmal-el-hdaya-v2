@@ -3,7 +3,7 @@ var S=n=>{throw new Error(n)},y=(n,a,e=0,o=1e6)=>Number.isSafeInteger(n)&&n>=e&&
 .mx *{box-sizing:border-box}.mx h2{color:var(--g);margin:0 0 4px;font-size:1.25rem}.mx p.s{color:#9AA4B8;margin:0 0 12px;font-size:.85rem}
 .mx-steps{display:flex;gap:8px;margin:0 0 12px}.mx-steps span{flex:1;text-align:center;padding:8px;border-radius:10px;background:var(--c);color:#9AA4B8;border:1px solid var(--l);font-size:.85rem}
 .mx-steps span.on{border-color:var(--g);color:var(--g)}
-.mx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mx-card{min-width:0}@media(max-width:520px){.mx-st button{width:36px;height:40px}.mx-card{padding:10px}.mx-card h3{font-size:.9rem}}
+.mx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mx-card{min-width:0}.mx-st input[data-k]{padding:0!important;font-weight:700;color:var(--g,#e8b55c)!important}@media(max-width:520px){.mx-grid{grid-template-columns:1fr}.mx-st{gap:10px}.mx-st button{width:56px;height:56px;font-size:1.8rem}.mx-st input[data-k]{height:56px;font-size:1.9rem;min-width:90px}.mx-card{padding:12px}.mx-card h3{font-size:1rem}}
 .mx-card{background:var(--c);border:1px solid var(--l);border-radius:14px;padding:12px}.mx-card h3{margin:0 0 8px;font-size:.95rem;color:#F3E9D2}.mx-card small{color:#9AA4B8}
 .mx-st{display:flex;align-items:center;gap:6px;margin-top:6px}.mx-st button{width:42px;height:42px;border-radius:10px;border:1px solid var(--g);background:#141c2e;color:var(--g);font-size:1.4rem;cursor:pointer}
 .mx-st input{flex:1;min-width:0;height:42px;text-align:center;font-size:1.15rem;border-radius:10px;border:1px solid var(--l);background:#0a0f1b;color:#fff}
