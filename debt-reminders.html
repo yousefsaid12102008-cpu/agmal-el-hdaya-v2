@@ -1,0 +1,78 @@
+<!doctype html><html lang="ar" dir="rtl"><head><script src="./sb-config.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>أجمل الهدايا | أجمل الهدايا | تذكيرات الديون</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;font-family:Cairo,Tahoma,Arial,sans-serif;background:#060A13;color:#e8edf7;padding:16px;line-height:1.6}
+.wrap{max-width:980px;margin:0 auto}h1{font-size:1.4rem;margin:0 0 4px;color:#e8b55c}h2{font-size:1.1rem;margin:0 0 10px;color:#e8b55c}p.sub{color:#9fb0cc;margin:0 0 16px}
+a.back{color:#e8b55c;text-decoration:none}.card{overflow-x:auto;background:#0d1424;border:1px solid #2a2f3d;border-radius:14px;padding:16px;margin:0 0 16px}
+table{width:100%;border-collapse:collapse}th,td{text-align:right;padding:8px;border-bottom:1px solid #222838;vertical-align:top}th{color:#9fb0cc;font-weight:600}
+button,select{font:inherit;border-radius:10px;border:1px solid #8a6a2a;background:#141c2e;color:#e8edf7;padding:7px 12px;cursor:pointer}button.pri{background:#d9a441;border-color:#d9a441;color:#111}button:disabled{opacity:.5;cursor:default}
+.tag{display:inline-block;border-radius:20px;padding:1px 10px;font-size:.85rem;background:#2a2414}.ok{background:#12391f}.warn{background:#3d2e0b}
+#msg{position:sticky;top:8px;z-index:5;padding:10px 14px;border-radius:10px;margin:0 0 12px;display:none}#msg.ok{display:block;background:#12391f}#msg.err{display:block;background:#4a1620}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}small{color:#9fb0cc}
+@media(max-width:640px){body{padding:10px;font-size:16px}h1{font-size:1.2rem}button,select,input{min-height:44px;font-size:16px}.row>*{flex:1 1 100%}.card{padding:12px}table{font-size:.9rem}th,td{padding:6px 5px}a.back{display:inline-block;padding:10px 0}}@media(max-width:640px){table,tbody,tr{display:block;width:100%}tr:has(th){display:none}tr{border:1px solid #2a2f3d;border-radius:10px;margin:0 0 10px;padding:4px 8px}td{display:flex;justify-content:space-between;gap:10px;border:0;padding:5px 2px}td::before{content:attr(data-label);color:#9fb0cc;flex:none}}a.btn{display:inline-block;text-decoration:none;border-radius:10px;border:1px solid #8a6a2a;background:#141c2e;color:#e8b55c;padding:7px 12px}input{font:inherit;border-radius:10px;border:1px solid #2a2f3d;background:#0a101d;color:#e8edf7;padding:7px}</style></head><body><div class="wrap"><p><a class="back" href="./index.html">← العودة للوحة التحكم</a></p><div id="msg" role="status"></div><h1>تذكيرات الديون</h1><p class="sub">أي عميل عليه فلوس ومرّ 15 يوم من آخر سداد أو آخر تذكير يظهر هنا. التذكير ليك إنت بس، ولا تتبعت رسالة تلقائي لأي عميل. <span id="ld">جارٍ التحميل...</span></p><div class="row" id="kp" style="align-items:stretch"></div><div class="card"><h2>متأخر ويحتاج تذكير</h2><table id="od"></table></div><div class="card"><h2>باقي العملاء المدينين <small>(لسه مرّ أقل من 15 يوم)</small></h2><table id="ok"></table></div></div>
+<script>
+const C=window.__SB,KEY='sb-auth-session';
+const $=s=>document.querySelector(s);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=m=>(Number(m||0)/100).toFixed(2)+' ج.م';
+const ROLES={owner:'مالك',director:'مدير',employee:'موظف',cashier:'كاشير',customer:'عميل'};
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
+function jwt(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch{return{}}}
+async function token(){
+  if(!S||!S.access_token){location.href='./index.html';throw new Error('no session')}
+  if(Date.now()/1e3>(jwt(S.access_token).exp||0)-60){
+    const r=await fetch(C.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:C.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.refresh_token})});
+    const j=await r.json();if(!r.ok||!j.access_token){location.href='./index.html';throw new Error('session expired')}
+    S=j;localStorage.setItem(KEY,JSON.stringify(j));try{const q=indexedDB.open('agmal-auth',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>q.result.transaction('kv','readwrite').objectStore('kv').put(JSON.stringify(j),KEY)}catch{}
+  }
+  return S.access_token;
+}
+async function rpc(fn,body){
+  const r=await fetch(C.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:C.key,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const t=await r.text();let j;try{j=JSON.parse(t)}catch{j=t}
+  if(!r.ok)throw new Error((j&&j.message)||('http '+r.status));return j;
+}
+const list=c=>rpc('tx_list',{p_collection:c,p_where:[],p_order:[],p_after:null,p_limit:500});
+const msg=(t,ok=true)=>{const m=$('#msg');m.className=ok?'ok':'err';m.textContent=t;scrollTo(0,0)};
+let ME=null;
+async function who(roles){const uid=jwt(await token()).sub;const me=(await rpc('tx_get',{p_paths:['users/'+uid]}))['users/'+uid];ME={uid,...(me&&me.data)};
+ if(!me||me.data.status!=='active'||!roles.includes(me.data.role)){document.body.innerHTML='<div class="wrap"><p>هذه الصفحة للمالك فقط.</p><p><a class="back" href="./index.html">← العودة</a></p></div>';throw new Error('forbidden')}}
+
+const all=async c=>{let out=[],after=null;for(;;){const r=await rpc('tx_list',{p_collection:c,p_where:[],p_order:[],p_after:after,p_limit:5000});out=out.concat(r);if(r.length<5000)break;after=[r[r.length-1].id]}return out};
+const DAYS=15,DAY=864e5,COLL='phase5_debt_reminders';
+const tsMs=t=>{if(!t)return 0;if(t.__ts)return t.__ts.seconds*1e3+Math.floor((t.__ts.nanoseconds||0)/1e6);if(t.seconds)return t.seconds*1e3;if(typeof t==='number')return t;const d=Date.parse(t);return isNaN(d)?0:d};
+const dstr=ms=>ms?new Date(ms).toLocaleDateString('ar-EG'):'-';
+const q=new URLSearchParams(location.search);const NOW=q.get('asof')?Date.parse(q.get('asof')+'T12:00:00'):Date.now();
+function waPhone(p){let d=String(p||'').replace(/\D/g,'');if(!d)return '';if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d='20'+d.slice(1);return d}
+let ROWS=[];
+async function load(){
+ const [cu,rc,op,sa,canc,rem]=await Promise.all([all('phase3_customers'),all('phase4_debt_receipts'),all('phase4_debt_openings'),all('phase3_sales'),all('phase3_sale_cancellations'),all(COLL)]);
+ const cancelled=new Set(canc.map(r=>r.id));const R=Object.fromEntries(rem.map(r=>[r.id,r.data]));
+ const lastPay={},first={};
+ const upd=(o,c,ms)=>{if(c&&ms)o[c]=Math.max(o[c]||0,ms)};const low=(o,c,ms)=>{if(c&&ms)o[c]=Math.min(o[c]||Infinity,ms)};
+ for(const r of rc)upd(lastPay,r.data.customer,tsMs(r.data.at));
+ for(const r of sa){const d=r.data;if(cancelled.has(r.id)||!d.customer)continue;const ms=tsMs(d.at);if(Number(d.paid)>0)upd(lastPay,d.customer,ms);if(Number(d.due)>0)low(first,d.customer,ms)}
+ for(const r of op)low(first,r.data.customer,tsMs(r.data.at)||Date.parse(r.data.occurredOn));
+ ROWS=cu.filter(r=>r.data.active!==false&&Number(r.data.due)>0).map(r=>{const d=r.data,m=R[r.id]||{};
+  const ref=Math.max(lastPay[r.id]||0,m.last||0)||first[r.id]||0;const days=ref?Math.floor((NOW-ref)/DAY):0;
+  return{id:r.id,name:d.name||r.id,due:Number(d.due),phone:m.phone||d.phone||'',last:lastPay[r.id]||0,rem:m.last||0,count:m.count||0,days,over:days>=DAYS,ver:r.version}}).sort((a,b)=>b.days-a.days);
+ draw()}
+function row(r,over){const wa=waPhone(r.phone);
+ const txt='السلام عليكم يا '+r.name+'، تذكير ودي من مكتبة أجمل الهدايا: المتبقي عليك '+(r.due/100).toFixed(2)+' جنيه. تقبل تحياتي وشكرًا لحضرتك.';
+ const a=wa?'<a class="btn" href="https://wa.me/'+wa+'?text='+encodeURIComponent(txt)+'" target="_blank" rel="noopener">واتساب</a>':'<button disabled>مفيش رقم</button>';
+ return '<tr><td data-label="العميل">'+esc(r.name)+'</td><td data-label="المتبقي">'+money(r.due)+'</td><td data-label="آخر سداد">'+dstr(r.last)+'</td><td data-label="آخر تذكير">'+(r.rem?dstr(r.rem):'-')+'</td><td data-label="من كام يوم"><span class="tag '+(over?'warn':'ok')+'">'+r.days+' يوم</span></td><td data-label="الرقم"><input data-ph="'+esc(r.id)+'" value="'+esc(r.phone)+'" inputmode="tel" placeholder="01xxxxxxxxx" style="width:140px"> <button data-sv="'+esc(r.id)+'">حفظ الرقم</button></td><td data-label="إجراء">'+a+' <button class="pri" data-done="'+esc(r.id)+'">تم التذكير</button></td></tr>'}
+const HDR='<tr><th>العميل</th><th>المتبقي</th><th>آخر سداد</th><th>آخر تذكير</th><th>من كام يوم</th><th>رقم الموبايل</th><th>إجراء</th></tr>';
+function draw(){const o=ROWS.filter(r=>r.over),k=ROWS.filter(r=>!r.over);
+ $('#kp').innerHTML=[['عملاء متأخرين',o.length],['إجمالي المتأخر',money(o.reduce((s,r)=>s+r.due,0))],['إجمالي كل الديون',money(ROWS.reduce((s,r)=>s+r.due,0))]].map(([a,b])=>'<div class="card" style="flex:1;min-width:150px"><small>'+a+'</small><h2>'+esc(b)+'</h2></div>').join('');
+ $('#od').innerHTML=o.length?HDR+o.map(r=>row(r,true)).join(''):'<tr><td>مفيش تذكيرات مطلوبة دلوقتي</td></tr>';
+ $('#ok').innerHTML=k.length?HDR+k.map(r=>row(r,false)).join(''):'<tr><td>مفيش</td></tr>';
+ $('#ld').textContent=q.get('asof')?'(عرض تجريبي بتاريخ '+q.get('asof')+')':'';
+ document.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>save(b.dataset.done,'done'));
+ document.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>save(b.dataset.sv,'phone'))}
+async function save(id,kind){try{const p=COLL+'/'+id;const g=(await rpc('tx_get',{p_paths:[p]}))[p];const old=(g&&g.data)||{};
+ const ph=(document.querySelector('[data-ph="'+id+'"]')||{}).value||old.phone||'';
+ const data=Object.assign({},old,{phone:ph.trim(),actor:ME.uid});
+ if(kind==='done'){const r=ROWS.find(x=>x.id===id);if(!confirm('تسجّل إنك فكّرت '+r.name+'؟'))return;data.last=Date.now();data.count=(old.count||0)+1}
+ await rpc('tx_commit',{p_expect:{[p]:g?g.version:0},p_ops:[{op:'set',path:p,data}]});
+ msg(kind==='done'?'اتسجّل التذكير. هيظهر تاني بعد 15 يوم.':'اتحفظ الرقم.');await load()}catch(e){msg(String(e.message||e),false)}}
+(async()=>{try{await who(['owner','director']);await load()}catch(e){if(String(e.message)!=='forbidden')msg('تعذر التحميل: '+(e.message||e),false)}})();
+</script><script>(function(){const f=()=>document.querySelectorAll('table').forEach(t=>{const h=[...t.querySelectorAll('tr')].find(r=>r.querySelector('th'));if(!h)return;const L=[...h.querySelectorAll('th')].map(x=>x.innerText);t.querySelectorAll('tr').forEach(r=>[...r.querySelectorAll('td')].forEach((d,i)=>{if(L[i]&&d.getAttribute('data-label')!==L[i])d.setAttribute('data-label',L[i])}))});new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});f()})()</script></body></html>
