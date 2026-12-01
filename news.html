@@ -10,7 +10,7 @@ input,textarea,select{width:100%;font:inherit;border-radius:10px;border:1px soli
 button{font:inherit;border-radius:10px;border:1px solid #8a6a2a;background:#141c2e;color:#e8edf7;padding:9px 16px;cursor:pointer}button.pri{background:#d9a441;border-color:#d9a441;color:#111;font-weight:700}button:disabled{opacity:.5;cursor:default}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0 0}small{color:#9fb0cc}
 #msg{position:sticky;top:8px;z-index:5;padding:10px 14px;border-radius:10px;margin:0 0 12px;display:none}#msg.ok{display:block;background:#12391f}#msg.err{display:block;background:#4a1620}#msg.warn{display:block;background:#3d2e0b}
-.tag{display:inline-block;border-radius:6px;padding:0 8px;font-size:.8rem;font-weight:800;background:#d9a441;color:#111;margin-inline-start:6px}.tag.alert{background:#c0392b;color:#fff}.tag.news{background:#2d4a7a;color:#fff}
+.tag{display:inline-block;border-radius:6px;padding:0 8px;font-size:.8rem;font-weight:800;background:#d9a441;color:#111;margin-inline-start:6px}.tag.alert{background:#c0392b;color:#fff}.tag.news{background:#2d4a7a;color:#fff}button.del{margin-top:6px;padding:4px 12px;border-color:#7a2a2a;color:#ff9a9a;font-size:.85rem}
 .it{padding:12px 0;border-bottom:1px solid #1f2636}.it:last-child{border:0}.it small{display:block}
 #prev{display:none;border:1px dashed #8a6a2a;border-radius:12px;padding:12px;margin-top:14px;background:#0f1729}
 #ov{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}#ov .box{background:#0d1424;border:1px solid #8a6a2a;border-radius:14px;padding:18px;max-width:420px;width:100%}
@@ -66,9 +66,14 @@ const targets=a=>USERS.filter(u=>u.data.status==='active'&&inAud(a,u.data.role))
 function fmt(ms){return ms?new Date(ms).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):''}
 function counts(){$('#tc').textContent=$('#t').value.length+' / 60';$('#bc').textContent=$('#b').value.length+' / 200'}
 function preview(){const p=$('#prev');p.style.display='block';p.innerHTML='<b>'+esc($('#t').value||'العنوان')+'</b><span class="tag '+KIND+'">'+KINDS[KIND]+'</span><br>'+esc($('#b').value||'النص')+'<small style="display:block">الآن · من المالك</small>'}
-async function hist(){try{const r=(await all(COLL)).map(x=>({id:x.id,...x.data})).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,30);
- $('#hist').innerHTML=r.length?r.map(d=>'<div class="it"><b>'+esc(d.title)+'</b><span class="tag '+esc(d.kind)+'">'+esc(KINDS[d.kind]||'')+'</span><br>'+esc(d.body)+'<small>'+fmt(d.at)+' · لـ '+esc(AUD[d.aud]||'')+' · '+(d.targets||0)+' مستخدم'+(d.pushSent!=null?' · وصل موبايل لـ '+d.pushSent:'')+'</small></div>').join(''):'<small>لسه ما نشرتش حاجة.</small>'}catch(e){$('#hist').innerHTML='<small>تعذر تحميل السجل: '+esc(e.message||e)+'</small>'}}
-function ask(text){return new Promise(res=>{$('#ovt').textContent=text;$('#ov').style.display='flex';$('#yes').onclick=()=>{$('#ov').style.display='none';res(true)};$('#no').onclick=()=>{$('#ov').style.display='none';res(false)}})}
+async function hist(){try{const r=(await all(COLL)).map(x=>({id:x.id,...x.data})).filter(d=>!d.deleted).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,30);
+ $('#hist').innerHTML=r.length?r.map(d=>'<div class="it"><b>'+esc(d.title)+'</b><span class="tag '+esc(d.kind)+'">'+esc(KINDS[d.kind]||'')+'</span><br>'+esc(d.body)+'<small>'+fmt(d.at)+' · لـ '+esc(AUD[d.aud]||'')+' · '+(d.targets||0)+' مستخدم'+(d.pushSent!=null?' · وصل موبايل لـ '+d.pushSent:'')+'</small><button type="button" class="del" data-del="'+esc(d.id)+'" data-t="'+esc(d.title)+'">حذف</button></div>').join(''):'<small>لسه ما نشرتش حاجة.</small>';document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>del(b.dataset.del,b.dataset.t))}catch(e){$('#hist').innerHTML='<small>تعذر تحميل السجل: '+esc(e.message||e)+'</small>'}}
+async function del(id,t){
+ if(!await ask('هتحذف الخبر «'+t+'». هيختفي من الجرس عند كل المستخدمين ومن السجل. لو الإشعار وصل موبايلات فعلًا، مش هينسحب منها. متأكد؟','أيوه، احذف'))return;
+ try{const p=COLL+'/'+id;const g=(await rpc('tx_get',{p_paths:[p]}))[p];if(!g){say('الخبر مش موجود.','err');await hist();return}
+  await rpc('tx_commit',{p_expect:{[p]:g.version},p_ops:[{op:'update',path:p,data:{deleted:true,deletedAt:Date.now(),deletedBy:ME.uid}}]});
+  say('اتحذف الخبر. اختفى من الجرس والسجل. (الإشعار اللي وصل الموبايلات قبل كده فضل عليها.)','ok');await hist()}catch(e){say('ما اتحذفش: '+(e.message||e),'err')}}
+function ask(text,yes){return new Promise(res=>{$('#ovt').textContent=text;$('#yes').textContent=yes||'أيوه، انشر';$('#ov').style.display='flex';$('#yes').onclick=()=>{$('#ov').style.display='none';res(true)};$('#no').onclick=()=>{$('#ov').style.display='none';res(false)}})}
 async function publish(){
  const title=$('#t').value.trim(),body=$('#b').value.trim(),aud=$('#a').value;
  if(!title){say('اكتب العنوان الأول.','err');return}

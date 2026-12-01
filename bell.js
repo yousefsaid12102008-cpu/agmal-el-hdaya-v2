@@ -51,7 +51,7 @@ async function pending(){var r=await all('users',[['status','==','pending']]);re
 var KN={announce:'إعلان',news:'خبر',alert:'تنبيه مهم'},STAFF=['owner','director','manager','employee','cashier'],SEEN='bell-news-seen',NDAYS=30;
 function inAud(a,r){return a==='all'||(a==='staff'&&STAFF.indexOf(r)>=0)||(a==='cashier'&&r==='cashier')}
 async function news(){var r=await all('announcements');var min=Date.now()-NDAYS*DAY,seen=Number(localStorage.getItem(SEEN)||0);
- return r.map(function(x){return Object.assign({id:x.id},x.data)}).filter(function(d){return d.at>min&&inAud(d.aud,role)}).sort(function(a,b){return b.at-a.at}).slice(0,15).map(function(d){return{news:1,fresh:d.at>seen,at:d.at,t:d.title,s:d.body,tag:KN[d.kind]||'خبر',kind:d.kind,href:(role==='owner'?'./news.html':'#')}})}
+ return r.map(function(x){return Object.assign({id:x.id},x.data)}).filter(function(d){return !d.deleted&&d.at>min&&inAud(d.aud,role)}).sort(function(a,b){return b.at-a.at}).slice(0,15).map(function(d){return{news:1,fresh:d.at>seen,at:d.at,t:d.title,s:d.body,tag:KN[d.kind]||'خبر',kind:d.kind,href:(role==='owner'?'./news.html':'#')}})}
 var busy=false;
 async function refresh(){if(busy)return;busy=true;try{
  var mgr=role==='owner'||role==='director';var res=mgr?await Promise.all([debts().catch(function(){return[]}),stock().catch(function(){return[]}),pending().catch(function(){return[]})]):[[],[],[]];
