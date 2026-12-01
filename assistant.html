@@ -29,7 +29,7 @@ code{background:#141c2e;padding:1px 5px;border-radius:6px;direction:ltr;display:
 @media(max-width:640px){body{padding:10px;font-size:16px}input,button,select{min-height:44px;font-size:16px}}
 </style></head><body><div class="wrap">
 <div class="top"><a class="back" href="./index.html">← الرجوع</a><button id="gear" title="إعدادات المساعد">⚙</button></div>
-<h1>المساعد</h1><p class="sub">اسأل عن الديون والمخزون والمبيعات والمصروفات والخزينة. للقراءة فقط، لا يغيّر أي بيانات.</p>
+<h1>المساعد</h1><p class="sub">اسألني في أي حاجة: حساب المتجر أو أي كلام تاني. للقراءة فقط، لا يغيّر أي بيانات.</p>
 <div class="engine"><span class="dot" id="dot"></span><span>المحرك: <b id="engName">...</b></span><span id="engWhy"></span></div>
 <div id="msg"></div>
 <div class="chips" id="chips"></div><div id="log"></div>
@@ -106,15 +106,19 @@ const HISTORY=[];
 let cfg=AGAI.loadCfg();
 
 function paintRows(){const p=$('#prov').value;$('#rowRelay').style.display=(p==='cloudflare'||p==='auto')?'block':'none';$('#rowKey').style.display=(p==='openrouter')?'block':'none'}
+let paintGen=0;
 async function paintEngine(){
+  const gen=++paintGen;
   const name=$('#engName'),why=$('#engWhy'),dot=$('#dot');
   const c=AGAI.loadCfg();
   const list=AGAI.providerOrder(c);
   for(const id of list){
     const p=AGAI.PROVIDERS[id];let st;try{st=await p.status(c)}catch(e){st={ready:false,why:String(e.message||e)}}
-    if(st.ready){name.textContent=p.name;why.textContent='';dot.className='dot '+(p.kind==='local'?'on':'on');return}
+    if(gen!==paintGen)return;
+    if(st.ready){name.textContent=p.name;why.textContent='';dot.className='dot on';return}
     if(id==='rules'){name.textContent=p.name;why.textContent='';dot.className='dot on';return}
   }
+  if(gen!==paintGen)return;
   name.textContent='مش متاح';why.textContent='';dot.className='dot warn';
 }
 function openSet(){$('#prov').value=cfg.provider;$('#relay').value=cfg.relayUrl||'';$('#orkey').value=cfg.orKey||'';$('#setMsg').textContent='';paintRows();$('#set').hidden=false}
@@ -151,7 +155,7 @@ async function ask(t){
     HISTORY.push({role:'user',content:t});HISTORY.push({role:'assistant',content:res.text});
   }catch(e){pending.remove();add('a','تعذر: '+(e.message||e))}
 }
-['ديون العملاء','ايه الناقص في المخزون','مبيعات النهارده','مصروفات الشهر','رصيد الخزينة'].forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>ask(t);$('#chips').appendChild(b)});
+['ديون العملاء','ايه الناقص في المخزون','مبيعات النهارده','مصروفات الشهر','ازيك عامل ايه'].forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>ask(t);$('#chips').appendChild(b)});
 $('#f').onsubmit=e=>{e.preventDefault();const v=$('#q').value;$('#q').value='';ask(v)};
-(async()=>{try{await who(['owner','director']);paintEngine();add('a','أهلاً. اسألني عن الديون أو المخزون أو المبيعات أو المصروفات أو الخزينة، أو أي سؤال عن أرقام المتجر.');data().catch(()=>{})}catch(e){}})();
+(async()=>{try{await who(['owner','director']);paintEngine();add('a','أهلاً يا بشمهندس. اسألني في أي حاجة — حساب المتجر (مبيعات، ديون، مخزون، مصروفات، خزينة) أو أي كلام تاني.');data().catch(()=>{})}catch(e){}})();
 </script></body></html>
