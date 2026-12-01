@@ -141,7 +141,9 @@ $('#test').onclick=async()=>{
   paintEngine();
 };
 
-async function ask(t){
+let QUEUE=Promise.resolve();
+function ask(t){if(!t.trim())return QUEUE;QUEUE=QUEUE.then(()=>askNow(t)).catch(()=>{});return QUEUE}
+async function askNow(t){
   if(!t.trim())return;
   add('u',t);
   const pending=add('a','بيفكر...','');
@@ -152,6 +154,7 @@ async function ask(t){
     pending.remove();
     const fell=(res.tried||[]).some(x=>x.error);
     add('a',res.text,(res.providerName||'')+(fell?' · (رجع للمحرك الاحتياطي)':''));
+    if(res.providerName){$('#engName').textContent=res.providerName;$('#dot').className=fell?'dot warn':'dot on'}
     HISTORY.push({role:'user',content:t});HISTORY.push({role:'assistant',content:res.text});
   }catch(e){pending.remove();add('a','تعذر: '+(e.message||e))}
 }

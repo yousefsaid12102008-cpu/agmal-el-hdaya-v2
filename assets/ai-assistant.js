@@ -136,7 +136,8 @@
       '2) أي كلام أو سؤال تاني (دردشة، نصايح، معلومات عامة، أفكار تسويق أو تنظيم شغل): رد عادي من معرفتك. لو المعلومة متغيرة مع الوقت (أسعار، مواعيد، أخبار، قوانين) قول إنك مش متأكد وإننا لازم نتأكد من مصدر.',
       '3) انت للقراءة فقط: ممنوع تقول إنك عدّلت أو هتعدّل أي بيانات، وممنوع تدّي أوامر تنفيذية. لو طلب منك تعديل، قول له يعمله من الشاشة المختصة.',
       '4) ما تطلبش من المستخدم باسوردات أو أرقام كروت أو أي بيانات سرية.',
-      '5) لو سأل عن نفسك: انت مساعد التطبيق، مش ChatGPT، وبتشتغل بموديل Llama.'
+      '5) لو سأل عن نفسك: انت مساعد التطبيق، مش ChatGPT، وبتشتغل بموديل Llama.',
+      '6) ما تألفش وقائع: ممنوع تقول حاجة عن الجو أو الطقس أو الموسم أو التاريخ أو اللي حصل النهارده إلا لو موجودة في "بيانات المتجر". في الدردشة العادية اتكلم بشكل عام، من غير ما تفترض حاجة عن يومه أو عن المكتبة.'
     ].join('\n');
     const ctx = opts.context || '';
     const msgs = [{role:'system', content: system}];
@@ -218,9 +219,10 @@
   }
 
   /* ---------- الإعدادات ---------- */
-  const DEFAULT_CFG = {provider:'auto', relayUrl:'', orKey:'', cfModel:MODELS.cfSmart};
+  const DEFAULT_RELAY = 'https://agmal-ai.yousefsaid12102008.workers.dev/';
+  const DEFAULT_CFG = {provider:'auto', relayUrl:DEFAULT_RELAY, orKey:'', cfModel:MODELS.cfSmart};
   function loadCfg(){
-    try{ const raw = (typeof localStorage!=='undefined') && localStorage.getItem(CFG_KEY); const o = raw?JSON.parse(raw):{}; return Object.assign({}, DEFAULT_CFG, o||{}); }catch(e){ return Object.assign({}, DEFAULT_CFG); }
+    try{ const raw = (typeof localStorage!=='undefined') && localStorage.getItem(CFG_KEY); const o = raw?JSON.parse(raw):{}; const c = Object.assign({}, DEFAULT_CFG, o||{}); if(!String(c.relayUrl||'').trim()) c.relayUrl = DEFAULT_RELAY; return c; }catch(e){ return Object.assign({}, DEFAULT_CFG); }
   }
   function saveCfg(cfg){
     const clean = {provider:cfg.provider||'auto', relayUrl:String(cfg.relayUrl||'').trim(), orKey:String(cfg.orKey||'').trim(), cfModel:cfg.cfModel||MODELS.cfSmart};
@@ -230,7 +232,7 @@
   function providerOrder(cfg){
     const c = cfg || loadCfg();
     if(c.provider && c.provider!=='auto' && PROVIDERS[c.provider]) return c.provider==='rules' ? ['rules'] : [c.provider, 'rules'];
-    return ['cloudflare','webllm','rules'];
+    return ['cloudflare','rules']; // webllm (900 ميجا) بس لو اتختار يدوي
   }
 
   /* ---------- ask ---------- */
@@ -277,5 +279,5 @@
     }catch(e){ return {ok:false, provider:id, providerName:p.name, error:String((e&&e.message)||e)}; }
   }
 
-  return {CFG_KEY, MODELS, DEFAULT_CFG, TIMEOUTS, PROVIDERS, testProvider, answerRules, buildContext, buildMessages, providerOrder, loadCfg, saveCfg, ask, getEngine, _helpers:{tsMs, money2, nm, strip, dayStart, monthStart, sumIn, findBy}};
+  return {CFG_KEY, MODELS, DEFAULT_CFG, DEFAULT_RELAY, TIMEOUTS, PROVIDERS, testProvider, answerRules, buildContext, buildMessages, providerOrder, loadCfg, saveCfg, ask, getEngine, _helpers:{tsMs, money2, nm, strip, dayStart, monthStart, sumIn, findBy}};
 });
