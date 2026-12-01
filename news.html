@@ -1,0 +1,94 @@
+<!doctype html><html lang="ar" dir="rtl"><head><script src="./sb-config.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>أجمل الهدايا | الأخبار والإشعارات</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;font-family:Cairo,Tahoma,Arial,sans-serif;background:#060A13;color:#e8edf7;padding:16px;line-height:1.6}
+.wrap{max-width:760px;margin:0 auto}h1{font-size:1.4rem;margin:0 0 4px;color:#e8b55c}h2{font-size:1.1rem;margin:0 0 10px;color:#e8b55c}p.sub{color:#9fb0cc;margin:0 0 16px}
+a.back{color:#e8b55c;text-decoration:none}.card{background:#0d1424;border:1px solid #2a2f3d;border-radius:14px;padding:16px;margin:0 0 16px}
+label{display:block;color:#9fb0cc;margin:12px 0 4px;font-size:.95rem}
+input,textarea,select{width:100%;font:inherit;border-radius:10px;border:1px solid #2a2f3d;background:#0a101d;color:#e8edf7;padding:9px}textarea{min-height:96px;resize:vertical}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{border:1px solid #8a6a2a;background:#141c2e;color:#e8edf7;border-radius:20px;padding:6px 16px;cursor:pointer;font:inherit}.chip.on{background:#d9a441;border-color:#d9a441;color:#111;font-weight:700}
+.cnt{color:#7f8aa3;font-size:.8rem;text-align:left;direction:ltr}
+button{font:inherit;border-radius:10px;border:1px solid #8a6a2a;background:#141c2e;color:#e8edf7;padding:9px 16px;cursor:pointer}button.pri{background:#d9a441;border-color:#d9a441;color:#111;font-weight:700}button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0 0}small{color:#9fb0cc}
+#msg{position:sticky;top:8px;z-index:5;padding:10px 14px;border-radius:10px;margin:0 0 12px;display:none}#msg.ok{display:block;background:#12391f}#msg.err{display:block;background:#4a1620}#msg.warn{display:block;background:#3d2e0b}
+.tag{display:inline-block;border-radius:6px;padding:0 8px;font-size:.8rem;font-weight:800;background:#d9a441;color:#111;margin-inline-start:6px}.tag.alert{background:#c0392b;color:#fff}.tag.news{background:#2d4a7a;color:#fff}
+.it{padding:12px 0;border-bottom:1px solid #1f2636}.it:last-child{border:0}.it small{display:block}
+#prev{display:none;border:1px dashed #8a6a2a;border-radius:12px;padding:12px;margin-top:14px;background:#0f1729}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}#ov .box{background:#0d1424;border:1px solid #8a6a2a;border-radius:14px;padding:18px;max-width:420px;width:100%}
+@media(max-width:640px){body{padding:10px;font-size:16px}h1{font-size:1.2rem}button,select,input{min-height:44px;font-size:16px}.row>*{flex:1 1 100%}.card{padding:12px}a.back{display:inline-block;padding:10px 0}}
+</style></head><body><div class="wrap"><p><a class="back" href="./index.html">← العودة للوحة التحكم</a></p><div id="msg" role="status"></div>
+<h1>الأخبار والإشعارات</h1><p class="sub">اكتب خبر أو إعلان، يظهر في جرس الإشعارات عند المستخدمين، ويوصل إشعار على الموبايل لللي فعّل الإشعارات. للمالك فقط.</p>
+<div class="card" id="form"><h2>خبر جديد</h2>
+<label>النوع</label><div class="chips" id="kinds"><button type="button" class="chip on" data-k="announce">إعلان</button><button type="button" class="chip" data-k="news">خبر</button><button type="button" class="chip" data-k="alert">تنبيه مهم</button></div>
+<label for="t">العنوان</label><input id="t" maxlength="60" autocomplete="off"><div class="cnt" id="tc">0 / 60</div>
+<label for="b">النص</label><textarea id="b" maxlength="200"></textarea><div class="cnt" id="bc">0 / 200</div>
+<label for="a">يوصل لـ</label><select id="a"><option value="all">كل المستخدمين</option><option value="staff">الموظفين فقط</option><option value="cashier">الكاشير فقط</option></select>
+<div id="prev"></div>
+<div class="row"><button class="pri" id="send" type="button">نشر وإرسال الإشعار</button><button id="pv" type="button">معاينة</button></div></div>
+<div class="card"><h2>آخر الأخبار المنشورة</h2><div id="hist"><small>جارٍ التحميل...</small></div></div></div>
+<div id="ov"><div class="box"><p id="ovt" style="margin:0 0 14px"></p><div class="row" style="margin:0"><button class="pri" id="yes" type="button">أيوه، انشر</button><button id="no" type="button">إلغاء</button></div></div></div>
+<script>
+
+const C=window.__SB,KEY='sb-auth-session';
+const $=s=>document.querySelector(s);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=m=>(Number(m||0)/100).toFixed(2)+' ج.م';
+const ROLES={owner:'مالك',director:'مدير',employee:'موظف',cashier:'كاشير',customer:'عميل'};
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
+function jwt(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch{return{}}}
+async function token(){
+  if(!S||!S.access_token){location.href='./index.html';throw new Error('no session')}
+  if(Date.now()/1e3>(jwt(S.access_token).exp||0)-60){
+    const r=await fetch(C.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:C.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.refresh_token})});
+    const j=await r.json();if(!r.ok||!j.access_token){location.href='./index.html';throw new Error('session expired')}
+    S=j;localStorage.setItem(KEY,JSON.stringify(j));try{const q=indexedDB.open('agmal-auth',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>q.result.transaction('kv','readwrite').objectStore('kv').put(JSON.stringify(j),KEY)}catch{}
+  }
+  return S.access_token;
+}
+async function rpc(fn,body){
+  const r=await fetch(C.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:C.key,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const t=await r.text();let j;try{j=JSON.parse(t)}catch{j=t}
+  if(!r.ok)throw new Error((j&&j.message)||('http '+r.status));return j;
+}
+const list=c=>rpc('tx_list',{p_collection:c,p_where:[],p_order:[],p_after:null,p_limit:500});
+const msg=(t,ok=true)=>{const m=$('#msg');m.className=ok?'ok':'err';m.textContent=t;scrollTo(0,0)};
+let ME=null;
+async function who(roles){const uid=jwt(await token()).sub;const me=(await rpc('tx_get',{p_paths:['users/'+uid]}))['users/'+uid];ME={uid,...(me&&me.data)};
+ if(!me||me.data.status!=='active'||!roles.includes(me.data.role)){document.body.innerHTML='<div class="wrap"><p>هذه الصفحة للمالك فقط.</p><p><a class="back" href="./index.html">← العودة</a></p></div>';throw new Error('forbidden')}}
+
+
+const COLL='announcements',KINDS={announce:'إعلان',news:'خبر',alert:'تنبيه مهم'},AUD={all:'كل المستخدمين',staff:'الموظفين',cashier:'الكاشير'};
+const STAFF=['owner','director','manager','employee','cashier'];
+const inAud=(a,role)=>a==='all'||(a==='staff'&&STAFF.includes(role))||(a==='cashier'&&role==='cashier');
+let KIND='announce',USERS=[];
+const say=(t,k)=>{const m=$('#msg');m.className=k||'ok';m.textContent=t;scrollTo(0,0)};
+async function all(c){let out=[],after=null;for(;;){const r=await rpc('tx_list',{p_collection:c,p_where:[],p_order:[],p_after:after,p_limit:1000});out=out.concat(r);if(r.length<1000)break;after=[r[r.length-1].id]}return out}
+const targets=a=>USERS.filter(u=>u.data.status==='active'&&inAud(a,u.data.role));
+function fmt(ms){return ms?new Date(ms).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):''}
+function counts(){$('#tc').textContent=$('#t').value.length+' / 60';$('#bc').textContent=$('#b').value.length+' / 200'}
+function preview(){const p=$('#prev');p.style.display='block';p.innerHTML='<b>'+esc($('#t').value||'العنوان')+'</b><span class="tag '+KIND+'">'+KINDS[KIND]+'</span><br>'+esc($('#b').value||'النص')+'<small style="display:block">الآن · من المالك</small>'}
+async function hist(){try{const r=(await all(COLL)).map(x=>({id:x.id,...x.data})).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,30);
+ $('#hist').innerHTML=r.length?r.map(d=>'<div class="it"><b>'+esc(d.title)+'</b><span class="tag '+esc(d.kind)+'">'+esc(KINDS[d.kind]||'')+'</span><br>'+esc(d.body)+'<small>'+fmt(d.at)+' · لـ '+esc(AUD[d.aud]||'')+' · '+(d.targets||0)+' مستخدم'+(d.pushSent!=null?' · وصل موبايل لـ '+d.pushSent:'')+'</small></div>').join(''):'<small>لسه ما نشرتش حاجة.</small>'}catch(e){$('#hist').innerHTML='<small>تعذر تحميل السجل: '+esc(e.message||e)+'</small>'}}
+function ask(text){return new Promise(res=>{$('#ovt').textContent=text;$('#ov').style.display='flex';$('#yes').onclick=()=>{$('#ov').style.display='none';res(true)};$('#no').onclick=()=>{$('#ov').style.display='none';res(false)}})}
+async function publish(){
+ const title=$('#t').value.trim(),body=$('#b').value.trim(),aud=$('#a').value;
+ if(!title){say('اكتب العنوان الأول.','err');return}
+ const T=targets(aud);if(!T.length){say('مفيش مستخدمين في الفئة دي.','err');return}
+ if(!await ask('هتوصل لـ '+T.length+' مستخدم ('+AUD[aud]+'). متأكد؟'))return;
+ const btn=$('#send');btn.disabled=true;
+ try{const id='n'+Date.now().toString(36),p=COLL+'/'+id,at=Date.now();
+  const doc={kind:KIND,title,body,aud,at,actor:ME.uid,targets:T.length};
+  await rpc('tx_commit',{p_expect:{[p]:0},p_ops:[{op:'set',path:p,data:doc}]});
+  let note='اتنشر في الجرس لـ '+T.length+' مستخدم.',kind='ok';
+  try{const r=await fetch(C.url+'/functions/v1/send-push',{method:'POST',headers:{apikey:C.key,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify({title:(KIND==='alert'?'⚠️ ':'')+title,body,url:'./index.html',user_ids:T.map(u=>u.id)})});
+   const j=await r.json().catch(()=>({}));
+   if(r.ok){note+=' إشعار الموبايل وصل لـ '+(j.sent||0)+' جهاز'+((j.sent||0)===0?' (لسه ما حدش فعّل الإشعارات على موبايله)':'')+'.';
+    const g=(await rpc('tx_get',{p_paths:[p]}))[p];await rpc('tx_commit',{p_expect:{[p]:g.version},p_ops:[{op:'update',path:p,data:{pushSent:j.sent||0}}]}).catch(()=>{})}
+   else{note+=' بس إرسال إشعار الموبايل ما اشتغلش ('+(j.error||r.status)+'). الخبر ظاهر في الجرس.';kind='warn'}}
+  catch(e){note+=' بس إرسال إشعار الموبايل ما اشتغلش (مفيش اتصال بالخدمة). الخبر ظاهر في الجرس.';kind='warn'}
+  say(note,kind);$('#t').value='';$('#b').value='';$('#prev').style.display='none';counts();await hist()
+ }catch(e){say('ما اتنشرش: '+(e.message||e),'err')}finally{btn.disabled=false}}
+document.querySelectorAll('#kinds .chip').forEach(b=>b.onclick=()=>{KIND=b.dataset.k;document.querySelectorAll('#kinds .chip').forEach(x=>x.classList.toggle('on',x===b));if($('#prev').style.display==='block')preview()});
+$('#t').oninput=$('#b').oninput=()=>{counts();if($('#prev').style.display==='block')preview()};
+$('#pv').onclick=preview;$('#send').onclick=publish;
+(async()=>{try{await who(['owner']);USERS=await all('users');await hist()}catch(e){if(String(e.message)!=='forbidden')say('تعذر التحميل: '+(e.message||e),'err')}})();
+</script></body></html>

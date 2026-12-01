@@ -32,8 +32,8 @@ function bind(){var b=document.querySelector('.erp-top .notifications,#bell-btn'
  b.addEventListener('click',function(e){e.stopPropagation();open=!open;if(open){place();el.p.style.display='block';refresh();setTimeout(pushRow,50)}else el.p.style.display='none'});draw()}
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function draw(){draw0();if(open)pushRow()}
-function draw0(){if(!el.n)return;var n=items.length;el.n.style.display=n?'block':'none';el.n.textContent=n>99?'99+':n;
- if(el.p)el.p.innerHTML='<h4>الإشعارات <small>Notifications</small></h4><div id="push-row"></div>'+(n?items.map(function(i){return '<a class="it" href="'+i.href+'"><b>'+esc(i.t)+'</b>'+(i.s?'<small>'+esc(i.s)+'</small>':'')+'</a>'}).join(''):'<div class="empty">لا توجد إشعارات الآن</div>')}
+function draw0(){if(!el.n)return;var n=items.filter(function(i){return !i.news||i.fresh}).length;el.n.style.display=n?'block':'none';el.n.textContent=n>99?'99+':n;
+ if(el.p)el.p.innerHTML='<h4>الإشعارات <small>Notifications</small></h4><div id="push-row"></div>'+(n?items.map(function(i){return '<a class="it" href="'+i.href+'"'+(i.news?' style="background:#0f1729"':'')+'><b>'+esc(i.t)+'</b>'+(i.tag?' <span style="background:'+(i.kind==='alert'?'#c0392b;color:#fff':'#d9a441;color:#111')+';border-radius:6px;padding:0 7px;font-size:11px;font-weight:800">'+esc(i.tag)+'</span>':'')+(i.s?'<small>'+esc(i.s)+'</small>':'')+(i.news?'<small>من المالك · '+new Date(i.at).toLocaleDateString('ar-EG')+'</small>':'')+'</a>'}).join(''):'<div class="empty">لا توجد إشعارات الآن</div>')}
 function pushRow(){var r=document.getElementById('push-row');if(!r||!window.__push)return;window.__push.state().then(function(s){if(s==='unsupported'){r.innerHTML='';return}var on=s==='on';r.innerHTML='<div style="padding:10px 14px;border-bottom:1px solid #1f2636;display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-size:13px;color:#9fb0cc">'+(s==='denied'?'الإشعارات محظورة من إعدادات المتصفح':(on?'إشعارات الجهاز مفعّلة':'إشعارات الجهاز Push'))+'</span>'+(s==='denied'?'':'<button id="push-btn" style="background:'+(on?'transparent':'#d9a441')+';color:'+(on?'#e8b55c':'#111')+';border:1px solid #8a6a2a;border-radius:10px;padding:7px 12px;font:700 13px Cairo,Tahoma,sans-serif;cursor:pointer;min-height:36px">'+(on?'إيقاف':'تفعيل')+'</button>')+'</div>';var bt=document.getElementById('push-btn');if(bt)bt.onclick=function(e){e.stopPropagation();bt.disabled=true;(on?window.__push.disable():window.__push.enable()).then(pushRow,function(er){bt.disabled=false;bt.textContent=String(er&&er.message)==='denied'?'مرفوض':'تعذّر';})}})}
 async function debts(){var r=await Promise.all([all('phase3_customers'),all('phase4_debt_receipts'),all('phase4_debt_openings'),all('phase3_sales'),all('phase3_sale_cancellations'),all('phase5_debt_reminders').catch(function(){return[]})]);
  var cu=r[0],rc=r[1],op=r[2],sa=r[3],canc=r[4],rem=r[5];var cancelled={};canc.forEach(function(x){cancelled[x.id]=1});var R={};rem.forEach(function(x){R[x.id]=x.data});
@@ -48,12 +48,16 @@ async function debts(){var r=await Promise.all([all('phase3_customers'),all('pha
 async function stock(){var r=await Promise.all([all('products'),all('stock')]);var q={};r[1].forEach(function(x){var p=x.data.product;q[p]=(q[p]||0)+(Number(x.data.qty)||0)});
  var out=[];r[0].forEach(function(x){var d=x.data;if(d.active===false)return;var m=d.minStock;if(!(Number.isInteger(m)&&m>0))return;var a=q[x.id]||0;if(a<=m)out.push({t:'نقص مخزون: '+(d.name||x.id),s:'المتاح '+a+' · الحد الأدنى '+m,href:'./index.html'})});return out}
 async function pending(){var r=await all('users',[['status','==','pending']]);return r.length?[{t:'حسابات جديدة تنتظر موافقتك ('+r.length+')',s:'راجع الطلبات قبل دخولهم النظام',href:'./index.html'}]:[]}
+var KN={announce:'إعلان',news:'خبر',alert:'تنبيه مهم'},STAFF=['owner','director','manager','employee','cashier'],SEEN='bell-news-seen',NDAYS=30;
+function inAud(a,r){return a==='all'||(a==='staff'&&STAFF.indexOf(r)>=0)||(a==='cashier'&&r==='cashier')}
+async function news(){var r=await all('announcements');var min=Date.now()-NDAYS*DAY,seen=Number(localStorage.getItem(SEEN)||0);
+ return r.map(function(x){return Object.assign({id:x.id},x.data)}).filter(function(d){return d.at>min&&inAud(d.aud,role)}).sort(function(a,b){return b.at-a.at}).slice(0,15).map(function(d){return{news:1,fresh:d.at>seen,at:d.at,t:d.title,s:d.body,tag:KN[d.kind]||'خبر',kind:d.kind,href:(role==='owner'?'./news.html':'#')}})}
 var busy=false;
 async function refresh(){if(busy)return;busy=true;try{
- var res=await Promise.all([debts().catch(function(){return[]}),stock().catch(function(){return[]}),pending().catch(function(){return[]})]);
- items=[].concat(res[2],res[0],res[1]);draw()}catch(e){}busy=false}
+ var mgr=role==='owner'||role==='director';var res=mgr?await Promise.all([debts().catch(function(){return[]}),stock().catch(function(){return[]}),pending().catch(function(){return[]})]):[[],[],[]];
+ var nw=await news().catch(function(){return[]});items=[].concat(nw,res[2],res[0],res[1]);draw()}catch(e){}busy=false}
 async function boot(){try{var t=await token();if(!t)return;var uid=jwt(t).sub;if(uid===noUid)return;var g=await rpc('tx_get',{p_paths:['users/'+uid]});var me=g['users/'+uid];
- if(!me||me.data.status!=='active'||['owner','director'].indexOf(me.data.role)<0){noUid=uid;return}role=me.data.role;
+ if(!me||me.data.status!=='active'||me.data.role==='customer'){noUid=uid;return}role=me.data.role;
  if(!el.p)ui();role=me.data.role;ready=true;bind();draw();refresh()}catch(e){}}
 function start(){boot();setInterval(function(){if(ready){bind();return}boot()},4000);setInterval(function(){if(ready)refresh()},600000)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
