@@ -1,26 +1,71 @@
-<!doctype html><html lang="ar" dir="rtl"><head><script src="./sb-config.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>أجمل الهدايا | المساعد</title>
+<!doctype html><html lang="ar" dir="rtl"><head><script src="./sb-config.js"></script><script src="./assets/ai-assistant.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>أجمل الهدايا | المساعد</title>
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;font-family:Cairo,Tahoma,Arial,sans-serif;background:#060A13;color:#e8edf7;padding:16px;line-height:1.7}
-.wrap{max-width:760px;margin:0 auto}h1{font-size:1.4rem;margin:0 0 4px;color:#e8b55c}p.sub{color:#9fb0cc;margin:0 0 14px}a.back{color:#e8b55c;text-decoration:none}
+.wrap{max-width:760px;margin:0 auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font-size:1.4rem;margin:0 0 4px;color:#e8b55c}p.sub{color:#9fb0cc;margin:0 0 8px}a.back{color:#e8b55c;text-decoration:none}
+#gear{font-size:1.1rem;padding:6px 12px;line-height:1}
+.engine{font-size:.85rem;color:#9fb0cc;margin:0 0 10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#6b7280;display:inline-block}.dot.on{background:#34d399}.dot.warn{background:#fbbf24}
 #log{display:flex;flex-direction:column;gap:10px;margin:12px 0;min-height:200px}
 .b{max-width:92%;padding:10px 14px;border-radius:14px;white-space:pre-wrap;word-break:break-word}
 .u{align-self:flex-start;background:#2a2414;border:1px solid #8a6a2a}.a{align-self:flex-end;background:#0d1424;border:1px solid #2a2f3d}
+.p{color:#9fb0cc;font-size:.85rem;font-style:italic}
+.tag{display:block;margin-top:6px;font-size:.72rem;color:#7c8aa5}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.chips button{font-size:.9rem}
-form{display:flex;gap:8px;position:sticky;bottom:8px}input{flex:1;font:inherit;border-radius:10px;border:1px solid #8a6a2a;background:#141c2e;color:#e8edf7;padding:9px 12px}
+form{display:flex;gap:8px;position:sticky;bottom:8px}input,select{flex:1;font:inherit;border-radius:10px;border:1px solid #8a6a2a;background:#141c2e;color:#e8edf7;padding:9px 12px}
 button{font:inherit;border-radius:10px;border:1px solid #8a6a2a;background:#141c2e;color:#e8edf7;padding:8px 14px;cursor:pointer}button.pri{background:#d9a441;border-color:#d9a441;color:#111}
 small{color:#9fb0cc}#msg{display:none}
-@media(max-width:640px){body{padding:10px;font-size:16px}input,button{min-height:44px;font-size:16px}}
-</style></head><body><div class="wrap"><a class="back" href="./index.html">← الرجوع</a>
-<h1>المساعد</h1><p class="sub">اسأل عن الديون والمخزون والمبيعات والمصروفات والخزينة. للقراءة فقط، لا يغيّر أي بيانات. <small>Read-only assistant</small></p>
+.sheet{position:fixed;inset:0;background:rgba(3,6,12,.78);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;z-index:20}
+.sheet[hidden]{display:none}
+.sheetbox{background:#0b1120;border:1px solid #2a2f3d;border-radius:16px;padding:16px;max-width:560px;width:100%;margin-top:24px}
+.sheetbox h2{margin:0 0 12px;font-size:1.1rem;color:#e8b55c}
+.sheetbox label{display:block;margin:10px 0;font-size:.9rem;color:#c7d2e5}
+.sheetbox label input,.sheetbox label select{width:100%;margin-top:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 6px}
+.note{font-size:.82rem;color:#9fb0cc;margin:8px 0}
+details{margin:10px 0;font-size:.88rem;color:#c7d2e5}details ol{padding-inline-start:18px;margin:8px 0}details li{margin:4px 0}
+code{background:#141c2e;padding:1px 5px;border-radius:6px;direction:ltr;display:inline-block;font-size:.85em}
+@media(max-width:640px){body{padding:10px;font-size:16px}input,button,select{min-height:44px;font-size:16px}}
+</style></head><body><div class="wrap">
+<div class="top"><a class="back" href="./index.html">← الرجوع</a><button id="gear" title="إعدادات المساعد">⚙</button></div>
+<h1>المساعد</h1><p class="sub">اسأل عن الديون والمخزون والمبيعات والمصروفات والخزينة. للقراءة فقط، لا يغيّر أي بيانات.</p>
+<div class="engine"><span class="dot" id="dot"></span><span>المحرك: <b id="engName">...</b></span><span id="engWhy"></span></div>
 <div id="msg"></div>
 <div class="chips" id="chips"></div><div id="log"></div>
 <form id="f"><input id="q" placeholder="اكتب سؤالك... / Ask..." autocomplete="off"><button class="pri">إرسال</button></form></div>
+
+<div class="sheet" id="set" hidden><div class="sheetbox">
+<h2>إعدادات المساعد</h2>
+<label>المحرك
+<select id="prov">
+<option value="auto">تلقائي (الأفضل المتاح)</option>
+<option value="cloudflare">Llama على Cloudflare — موصى به</option>
+<option value="webllm">Llama محلي على الجهاز — بدون إنترنت</option>
+<option value="openrouter">OpenRouter بمفتاحك</option>
+<option value="rules">محرك القواعد — بدون إنترنت</option>
+</select></label>
+<label id="rowRelay">رابط الـ Worker (Cloudflare)<input id="relay" dir="ltr" placeholder="https://agmal-ai.xxx.workers.dev"></label>
+<label id="rowKey">مفتاح OpenRouter<input id="orkey" type="password" dir="ltr" placeholder="sk-or-v1-..."></label>
+<div class="row"><button class="pri" id="save">حفظ</button><button id="test">اختبار</button><button id="close">إغلاق</button></div>
+<p class="note" id="setMsg"></p>
+<details><summary>إزاي أفعّل Cloudflare؟ (مجاني، بدون كارت، 5 دقايق)</summary>
+<ol>
+<li>اعمل حساب على <code>dash.cloudflare.com/sign-up</code> بإيميلك (مفيش بيانات دفع).</li>
+<li>Workers &amp; Pages → Create → Worker → سميه <code>agmal-ai</code> → Deploy.</li>
+<li>Edit code → امسح الكود الموجود → الصق كود <code>ai-relay-worker.js</code> من المستودع → Deploy.</li>
+<li>Settings → Bindings → Add → Workers AI → اسم المتغير <code>AI</code> → Save.</li>
+<li>انسخ رابط الـ Worker وحطه فوق في الخانة الأولى → حفظ.</li>
+</ol>
+<p class="note">المفتاح الحقيقي لموديل Llama بيفضل جوه حساب Cloudflare، ومش بيتحط في التطبيق ولا في المستودع.</p>
+</details>
+<p class="note">الخصوصية: محرك القواعد و WebLLM بيشتغلوا على الجهاز بس. لو اخترت Cloudflare أو OpenRouter، السؤال وملخص بيانات المتجر (مبيعات، ديون، مصروفات) بيتبعتوا لسيرفر خارجي.</p>
+</div></div>
+
 <script>
 const C=window.__SB,KEY='sb-auth-session';
 const $=s=>document.querySelector(s);
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money=m=>(Number(m||0)/100).toFixed(2)+' ج.م';
-const ROLES={owner:'مالك',director:'مدير',employee:'موظف',cashier:'كاشير',customer:'عميل'};
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
 function jwt(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch{return{}}}
 async function token(){
@@ -37,17 +82,13 @@ async function rpc(fn,body){
   const t=await r.text();let j;try{j=JSON.parse(t)}catch{j=t}
   if(!r.ok)throw new Error((j&&j.message)||('http '+r.status));return j;
 }
-const list=c=>rpc('tx_list',{p_collection:c,p_where:[],p_order:[],p_after:null,p_limit:500});
 const msg=(t,ok=true)=>{const m=$('#msg');m.className=ok?'ok':'err';m.textContent=t;scrollTo(0,0)};
 let ME=null;
 async function who(roles){const uid=jwt(await token()).sub;const me=(await rpc('tx_get',{p_paths:['users/'+uid]}))['users/'+uid];ME={uid,...(me&&me.data)};
  if(!me||me.data.status!=='active'||!roles.includes(me.data.role)){document.body.innerHTML='<div class="wrap"><p>هذه الصفحة للمالك فقط.</p><p><a class="back" href="./index.html">← العودة</a></p></div>';throw new Error('forbidden')}}
 
-
 const all=async c=>{let out=[],after=null;for(;;){const r=await rpc('tx_list',{p_collection:c,p_where:[],p_order:[],p_after:after,p_limit:5000});out=out.concat(r);if(r.length<5000)break;after=[r[r.length-1].id]}return out};
-const tsMs=t=>{if(!t)return 0;if(t.__ts)return t.__ts.seconds*1e3;if(t.seconds)return t.seconds*1e3;if(typeof t==='number')return t;const d=Date.parse(t);return isNaN(d)?0:d};
-const money2=m=>{const v=Number(m||0);return (v<0?'-':'')+(Math.abs(v)/100).toFixed(2)+' ج.م'};
-const nm=s=>String(s||'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[\u064B-\u0652]/g,'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).toLowerCase().trim();
+const H=AGAI._helpers, tsMs=H.tsMs;
 let D=null;
 async function data(){
  const [cu,pr,st,sa,canc,ex,ac,wh]=await Promise.all(['phase3_customers','products','stock','phase3_sales','phase3_sale_cancellations','phase5_expenses','phase3_accounts','warehouses'].map(c=>all(c).catch(()=>[])));
@@ -55,39 +96,55 @@ async function data(){
  D={cu:cu.filter(r=>r.data.active!==false),pr:pr.filter(r=>r.data.active!==false),st,sa:sa.filter(r=>!cancelled.has(r.id)),ex,ac:ac.filter(r=>r.data.active!==false)};
  D.qty={};for(const r of st){const p=r.data.product;D.qty[p]=(D.qty[p]||0)+Number(r.data.qty||0)}
 }
-const dayStart=(off=0)=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()-off*864e5};
-const sumIn=(rows,from,f)=>rows.filter(r=>tsMs(r.data.at)>=from).reduce((s,r)=>s+Number(f(r.data)||0),0);
-function findBy(list,key,q){const n=nm(q);if(!n)return[];return list.filter(r=>nm(r.data[key]).includes(n)||n.includes(nm(r.data[key])))}
-function strip(q){const W=new Set('كام كم مين ايه ما هو هل عند عليه عليها دين ديون مديونيه مخزون رصيد سعر الباقي باقي عميل العميل منتج المنتج في من عن بتاع بتاعه صنف الصنف'.split(' '));return nm(q).split(/\s+/).filter(w=>w&&!W.has(w)).join(' ')}
-function answer(q){
- const n=nm(q);const L=[];
- if(/ناقص|يخلص|خلص|نواقص|حد ادني|low/.test(n)){
-  const r=D.pr.filter(p=>Number(p.data.minStock)>0&&(D.qty[p.id]||0)<=Number(p.data.minStock));
-  return r.length?'أصناف وصلت للحد الأدنى:\n'+r.map(p=>'• '+p.data.name+': '+(D.qty[p.id]||0)+' (الحد '+p.data.minStock+')').join('\n'):'مفيش أصناف تحت الحد الأدنى. (الحد الأدنى بيتحسب للأصناف اللي ليها حد أدنى متحدد.)'}
- if(/مبيعات|بعنا|بيع|ايراد|sales/.test(n)){
-  const t=sumIn(D.sa,dayStart(),d=>d.total),w=sumIn(D.sa,dayStart(6),d=>d.total),m=sumIn(D.sa,new Date(new Date().getFullYear(),new Date().getMonth(),1).getTime(),d=>d.total);
-  const c=D.sa.filter(r=>tsMs(r.data.at)>=dayStart()).length;
-  return 'مبيعات النهارده: '+money2(t)+' ('+c+' فاتورة)\nآخر 7 أيام: '+money2(w)+'\nالشهر ده: '+money2(m)+'\n(الفواتير الملغية مش محسوبة)'}
- if(/مصروف|مصاريف|expense/.test(n)){
-  const m0=new Date(new Date().getFullYear(),new Date().getMonth(),1).getTime();const cat={};let tot=0;
-  for(const r of D.ex){if(tsMs(r.data.at)<m0)continue;const a=Number(r.data.amount||0);tot+=a;cat[r.data.category||'أخرى']=(cat[r.data.category||'أخرى']||0)+a}
-  return 'مصروفات الشهر ده: '+money2(tot)+(Object.keys(cat).length?'\n'+Object.entries(cat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'• '+k+': '+money2(v)).join('\n'):'')}
- if(/خزين|خزن|حساب|رصيد النقد|فلوس|cash/.test(n)&&!/عميل|دين/.test(n)){
-  return 'أرصدة الحسابات:\n'+D.ac.map(a=>'• '+a.data.name+': '+money2(a.data.balance)).join('\n')+'\nالإجمالي: '+money2(D.ac.reduce((s,a)=>s+Number(a.data.balance||0),0))}
- if(/دين|ديون|مديون|عليه|عليها|متاخر|متأخر|debt/.test(n)){
-  const s=strip(q);const hit=s?findBy(D.cu,'name',s):[];
-  if(hit.length){return hit.slice(0,5).map(r=>'• '+r.data.name+': '+(Number(r.data.due)>0?'عليه '+money2(r.data.due):'مفيش عليه دين')).join('\n')}
-  const o=D.cu.filter(r=>Number(r.data.due)>0).sort((a,b)=>b.data.due-a.data.due);
-  return 'إجمالي الديون: '+money2(o.reduce((x,r)=>x+Number(r.data.due),0))+' على '+o.length+' عميل\n'+o.slice(0,10).map(r=>'• '+r.data.name+': '+money2(r.data.due)).join('\n')}
- const s=strip(q);
- const ph=s?findBy(D.pr,'name',s):[];
- if(ph.length)return ph.slice(0,6).map(p=>'• '+p.data.name+': المتاح '+(D.qty[p.id]||0)+' | السعر '+money2(p.data.price)).join('\n');
- const ch=s?findBy(D.cu,'name',s):[];
- if(ch.length)return ch.slice(0,5).map(r=>'• '+r.data.name+': '+(Number(r.data.due)>0?'عليه '+money2(r.data.due):'مفيش عليه دين')).join('\n');
- return 'ما فهمتش السؤال. جرّب: "ديون العملاء"، "دين <اسم عميل>"، "مخزون <اسم صنف>"، "ايه الناقص"، "مبيعات النهارده"، "مصروفات الشهر"، "رصيد الخزينة".'}
-const log=$('#log');function add(c,t){const d=document.createElement('div');d.className='b '+c;d.textContent=t;log.appendChild(d);d.scrollIntoView({block:'end'})}
+
+/* ---------- واجهة ---------- */
+const log=$('#log');
+function add(c,t,tag){const d=document.createElement('div');d.className='b '+c;d.textContent=t;if(tag){const s=document.createElement('span');s.className='tag';s.textContent=tag;d.appendChild(s)}log.appendChild(d);d.scrollIntoView({block:'end'});return d}
+const HISTORY=[];
+let cfg=AGAI.loadCfg();
+
+function paintRows(){const p=$('#prov').value;$('#rowRelay').style.display=(p==='cloudflare'||p==='auto')?'block':'none';$('#rowKey').style.display=(p==='openrouter')?'block':'none'}
+async function paintEngine(){
+  const name=$('#engName'),why=$('#engWhy'),dot=$('#dot');
+  const c=AGAI.loadCfg();
+  const list=AGAI.providerOrder(c);
+  for(const id of list){
+    const p=AGAI.PROVIDERS[id];let st;try{st=await p.status(c)}catch(e){st={ready:false,why:String(e.message||e)}}
+    if(st.ready){name.textContent=p.name;why.textContent='';dot.className='dot '+(p.kind==='local'?'on':'on');return}
+    if(id==='rules'){name.textContent=p.name;why.textContent='';dot.className='dot on';return}
+  }
+  name.textContent='مش متاح';why.textContent='';dot.className='dot warn';
+}
+function openSet(){$('#prov').value=cfg.provider;$('#relay').value=cfg.relayUrl||'';$('#orkey').value=cfg.orKey||'';$('#setMsg').textContent='';paintRows();$('#set').hidden=false}
+$('#gear').onclick=openSet;$('#close').onclick=()=>{$('#set').hidden=true};
+$('#prov').onchange=paintRows;
+$('#save').onclick=()=>{cfg=AGAI.saveCfg({provider:$('#prov').value,relayUrl:$('#relay').value,orKey:$('#orkey').value,cfModel:cfg.cfModel});$('#setMsg').textContent='اتحفظ ✓';paintEngine()};
+$('#test').onclick=async()=>{
+  const m=$('#setMsg');m.textContent='بختبر...';
+  cfg=AGAI.saveCfg({provider:$('#prov').value,relayUrl:$('#relay').value,orKey:$('#orkey').value,cfModel:cfg.cfModel});
+  try{
+    const r=await AGAI.testProvider(cfg);
+    m.textContent=r.ok?('✓ '+r.providerName+' — '+String(r.text).slice(0,120)):('✗ '+r.providerName+': '+r.error);
+    m.style.color=r.ok?'#34d399':'#f87171';
+  }catch(e){m.textContent='✗ '+(e.message||e);m.style.color='#f87171'}
+  paintEngine();
+};
+
+async function ask(t){
+  if(!t.trim())return;
+  add('u',t);
+  const pending=add('a','بيفكر...','');
+  pending.classList.add('p');
+  try{
+    if(!D)await data();
+    const res=await AGAI.ask({question:t,shop:D,cfg,history:HISTORY.slice(-6),onProgress:p=>{pending.textContent='بينزّل الموديل '+(p&&p.progress!=null?Math.round(p.progress*100)+'%':'')+' — أول مرة بس (900 ميجا)'}});
+    pending.remove();
+    const fell=(res.tried||[]).some(x=>x.error);
+    add('a',res.text,(res.providerName||'')+(fell?' · (رجع للمحرك الاحتياطي)':''));
+    HISTORY.push({role:'user',content:t});HISTORY.push({role:'assistant',content:res.text});
+  }catch(e){pending.remove();add('a','تعذر: '+(e.message||e))}
+}
 ['ديون العملاء','ايه الناقص في المخزون','مبيعات النهارده','مصروفات الشهر','رصيد الخزينة'].forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>ask(t);$('#chips').appendChild(b)});
-async function ask(t){if(!t.trim())return;add('u',t);try{if(!D)await data();add('a',answer(t))}catch(e){add('a','تعذر: '+(e.message||e))}}
 $('#f').onsubmit=e=>{e.preventDefault();const v=$('#q').value;$('#q').value='';ask(v)};
-(async()=>{try{await who(['owner','director']);add('a','أهلاً. اسألني عن الديون أو المخزون أو المبيعات أو المصروفات أو الخزينة.');data().catch(()=>{})}catch(e){}})();
+(async()=>{try{await who(['owner','director']);paintEngine();add('a','أهلاً. اسألني عن الديون أو المخزون أو المبيعات أو المصروفات أو الخزينة، أو أي سؤال عن أرقام المتجر.');data().catch(()=>{})}catch(e){}})();
 </script></body></html>
