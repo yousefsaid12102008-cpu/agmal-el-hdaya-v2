@@ -1,0 +1,83 @@
+<!doctype html><html lang="ar" dir="rtl"><head><script src="./sb-config.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>أجمل الهدايا | أجمل الهدايا | سحب شخصي</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;font-family:Cairo,Tahoma,Arial,sans-serif;background:#050810;color:#e8edf7;padding:16px;line-height:1.6}
+.wrap{max-width:980px;margin:0 auto}h1{font-size:1.4rem;margin:0 0 4px}h2{font-size:1.1rem;margin:0 0 10px}p.sub{color:#9fb0cc;margin:0 0 16px}
+a.back{color:#e8b55c;text-decoration:none}.card{overflow-x:auto;background:#0b0f1a;border:1px solid #2a2f3d;border-radius:14px;padding:16px;margin:0 0 16px}
+table{width:100%;border-collapse:collapse}th,td{text-align:right;padding:8px;border-bottom:1px solid #1f2636;vertical-align:top}th{color:#9fb0cc;font-weight:600}
+button,select{font:inherit;border-radius:10px;border:1px solid #8a6a2a;background:#141c2e;color:#e8edf7;padding:7px 12px;cursor:pointer}button.pri{background:#d9a441;border-color:#d9a441;color:#111;font-weight:700}button:disabled{opacity:.5;cursor:default}
+.tag{display:inline-block;border-radius:20px;padding:1px 10px;font-size:.85rem;background:#2a2f3d}.ok{background:#12391f}.warn{background:#3d2e0b}
+#msg{position:sticky;top:8px;z-index:5;padding:10px 14px;border-radius:10px;margin:0 0 12px;display:none}#msg.ok{display:block;background:#12391f}#msg.err{display:block;background:#4a1620}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}small{color:#9fb0cc}
+@media(max-width:640px){body{padding:10px;font-size:16px}h1{font-size:1.2rem}button,select,input{min-height:44px;font-size:16px}.row>*{flex:1 1 100%}.card{padding:12px}table{font-size:.9rem}th,td{padding:6px 5px}a.back{display:inline-block;padding:10px 0}}@media(max-width:640px){table,tbody,tr{display:block;width:100%}tr:has(th){display:none}tr{border:1px solid #2a2f3d;border-radius:10px;margin:0 0 10px;padding:4px 8px}td{display:flex;justify-content:space-between;gap:10px;border:0;padding:5px 2px}td::before{content:attr(data-label);color:#9fb0cc;flex:none}}</style><style>.line{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}.line select,.line input,#reason,#amt,#acc{font:inherit;padding:7px;border-radius:10px;background:#141c2e;color:#fff;border:1px solid #8a6a2a}.line select{flex:2;min-width:160px}.line input{flex:1;min-width:70px}.sum{background:#141c2e;border:1px dashed #8a6a2a;border-radius:10px;padding:10px;margin:10px 0}.note{color:#9fb0cc;font-size:.9rem}label.l{display:block;color:#9fb0cc;margin:10px 0 4px}#reason{width:100%}</style></head><body><div class="wrap"><p><a class="back" href="./index.html">← العودة للوحة التحكم</a></p><div id="msg" role="status"></div><h1>سحب شخصي من المحل</h1><p class="sub">للمالك فقط. بضاعة خرجت من المحل بدون بيع (مثلا أخذها ابني). ينقص المخزون، ويُسجَّل المبلغ كخروج من الخزنة، ويُكتب السبب. لا فاتورة ولا دين.</p>
+<div class="card"><form id="f" onsubmit="return false">
+<label class="l">الأصناف المسحوبة</label><div id="lines"></div><button type="button" id="addline">+ صنف آخر</button>
+<label class="l">السبب (مطلوب)</label><input id="reason" placeholder="مثال: ابني أخد أقلام">
+<label class="l">من أي خزنة يخرج المبلغ؟</label><select id="acc"></select>
+<div class="sum">قيمة البضاعة بسعر البيع: <b id="val">0.00 ج.م</b><br><label class="l">المبلغ الذي يخرج من الخزنة (ج.م)</label><input id="amt" type="number" step="0.01" min="0"><div class="note">يتملى تلقائيا بسعر البيع ويمكن تعديله.</div></div>
+<button class="pri" id="save">تسجيل السحب</button></form></div>
+<div class="card"><h2>سجل السحب الشخصي</h2><table id="tb"></table></div></div>
+<script>
+const C=window.__SB,KEY='sb-auth-session';
+const $=s=>document.querySelector(s);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=m=>(Number(m||0)/100).toFixed(2)+' ج.م';
+const ROLES={owner:'مالك',director:'مدير',employee:'موظف',cashier:'كاشير',customer:'عميل'};
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
+function jwt(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch{return{}}}
+async function token(){
+  if(!S||!S.access_token){location.href='./index.html';throw new Error('no session')}
+  if(Date.now()/1e3>(jwt(S.access_token).exp||0)-60){
+    const r=await fetch(C.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:C.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.refresh_token})});
+    const j=await r.json();if(!r.ok||!j.access_token){location.href='./index.html';throw new Error('session expired')}
+    S=j;localStorage.setItem(KEY,JSON.stringify(j));try{const q=indexedDB.open('agmal-auth',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>q.result.transaction('kv','readwrite').objectStore('kv').put(JSON.stringify(j),KEY)}catch{}
+  }
+  return S.access_token;
+}
+async function rpc(fn,body){
+  const r=await fetch(C.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:C.key,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const t=await r.text();let j;try{j=JSON.parse(t)}catch{j=t}
+  if(!r.ok)throw new Error((j&&j.message)||('http '+r.status));return j;
+}
+const list=c=>rpc('tx_list',{p_collection:c,p_where:[],p_order:[],p_after:null,p_limit:500});
+const msg=(t,ok=true)=>{const m=$('#msg');m.className=ok?'ok':'err';m.textContent=t;scrollTo(0,0)};
+let ME=null;
+async function who(roles){const uid=jwt(await token()).sub;const me=(await rpc('tx_get',{p_paths:['users/'+uid]}))['users/'+uid];ME={uid,...(me&&me.data)};
+ if(!me||me.data.status!=='active'||!roles.includes(me.data.role)){document.body.innerHTML='<div class="wrap"><p>هذه الصفحة للمالك فقط.</p><p><a class="back" href="./index.html">← العودة</a></p></div>';throw new Error('forbidden')}}
+
+const all=async c=>{let out=[],after=null;for(;;){const r=await rpc('tx_list',{p_collection:c,p_where:[],p_order:[],p_after:after,p_limit:5000});out=out.concat(r);if(r.length<5000)break;after=[r[r.length-1].id]}return out};
+const tsOf=d=>d&&d.at&&d.at.__ts?d.at.__ts.seconds*1000:0;
+const day=ms=>new Date(ms+2*36e5).toISOString().slice(0,10);
+const uuid=()=>crypto.randomUUID().replace(/-/g,'');
+
+const COLL='phase5_owner_withdrawals';
+let ACC=[],PRODS=[],STOCK={};
+const WH='wh-main';
+function lineHtml(){return '<div class="line"><select class="p"><option value="">اختر الصنف</option>'+PRODS.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.data.name)+' (متاح '+((STOCK[p.id]||{}).qty??0)+')</option>').join('')+'</select><input class="q" type="number" min="1" step="1" placeholder="الكمية" inputmode="numeric"></div>'}
+function lines(){return [...document.querySelectorAll('.line')].map(l=>({p:l.querySelector('.p').value,q:parseInt(l.querySelector('.q').value,10)||0})).filter(x=>x.p&&x.q>0)}
+function recalc(){const v=lines().reduce((s,x)=>s+(PRODS.find(p=>p.id===x.p).data.price||0)*x.q,0);$('#val').textContent=money(v);$('#amt').value=(v/100).toFixed(2)}
+async function load(){
+ ACC=(await all('phase3_accounts')).filter(r=>r.data.active!==false);
+ $('#acc').innerHTML=ACC.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.data.name)+' ('+money(r.data.balance)+')</option>').join('');
+ PRODS=(await all('products')).filter(r=>r.data.active!==false);
+ for(const r of await all('stock'))if(r.data.warehouse===WH)STOCK[r.data.product]=r.data;
+ if(!$('#lines').children.length){$('#lines').innerHTML=lineHtml()}
+ const rows=(await all(COLL)).sort((a,b)=>tsOf(b.data)-tsOf(a.data));
+ $('#tb').innerHTML='<tr><th>التاريخ</th><th>الأصناف</th><th>السبب</th><th>المبلغ</th></tr>'+rows.map(r=>{const d=r.data;return '<tr><td data-label="التاريخ">'+new Date(tsOf(d)).toLocaleString('ar-EG')+'</td><td data-label="الأصناف">'+esc((d.items||[]).map(i=>((PRODS.find(p=>p.id===i.product)||{data:{}}).data.name||i.product)+' × '+i.qty).join('، '))+'</td><td data-label="السبب">'+esc(d.reason)+'</td><td data-label="المبلغ">'+money(d.amount)+'</td></tr>'}).join('')}
+document.addEventListener('input',e=>{if(e.target.closest('.line'))recalc()});
+$('#addline').onclick=()=>{$('#lines').insertAdjacentHTML('beforeend',lineHtml())};
+$('#save').onclick=async()=>{try{
+ const it=lines(),reason=$('#reason').value.trim(),aid=$('#acc').value,amt=Math.round(parseFloat($('#amt').value)*100);
+ if(!it.length)throw new Error('اختر صنفا وكمية');if(!reason)throw new Error('اكتب السبب');if(!aid)throw new Error('اختر الخزنة');if(!(amt>=0))throw new Error('اكتب مبلغا صحيحا');
+ const id=uuid(),ts=Date.now(),at={__ts:{seconds:Math.floor(ts/1000),nanoseconds:(ts%1000)*1e6}};
+ const sp=it.map(x=>'stock/'+x.p+'~'+WH),ap='phase3_accounts/'+aid;
+ const got=await rpc('tx_get',{p_paths:[...sp,ap]});
+ const exp={[COLL+'/'+id]:0},ops=[];
+ for(const x of it){const p='stock/'+x.p+'~'+WH,g=got[p];if(!g)throw new Error('لا يوجد مخزون لهذا الصنف');if((g.data.qty||0)<x.q)throw new Error('الكمية أكبر من المتاح');
+  exp[p]=g.version;ops.push({op:'update',path:p,data:{qty:g.data.qty-x.q,lastMovement:'ownerUse_'+id}})}
+ const g=got[ap];if(!g)throw new Error('الخزنة غير موجودة');exp[ap]=g.version;
+ ops.push({op:'update',path:ap,data:{balance:(Number(g.data.balance)||0)-amt,lastExpense:id}});
+ ops.push({op:'set',path:COLL+'/'+id,data:{items:it.map(x=>({product:x.p,warehouse:WH,qty:x.q})),reason,amount:amt,account:aid,at,actor:ME.uid,kind:'owner-use'}});
+ await rpc('tx_commit',{p_expect:exp,p_ops:ops});
+ msg('تم تسجيل السحب. نقص المخزون وخرج '+money(amt)+' من الخزنة.');$('#reason').value='';$('#lines').innerHTML='';await load()}catch(e){msg(String(e.message||e),false)}};
+(async()=>{try{await who(['owner']);await load()}catch(e){if(String(e.message)!=='forbidden')msg(String(e.message),false)}})();
+</script></body></html>

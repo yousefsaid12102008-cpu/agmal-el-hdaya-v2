@@ -59,7 +59,7 @@ const uuid=()=>crypto.randomUUID().replace(/-/g,'');
  $('#debt').innerHTML='<tr><th>العميل</th><th>المتبقي</th></tr>'+(Object.entries(dm).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+money(v)+'</td></tr>').join('')||'<tr><td colspan=2>لا توجد ديون</td></tr>');
  let ex=0,exErr=false;try{ex=sum(await all('phase5_expenses'),d=>d.amount)}catch{exErr=true}
  $('#net').innerHTML=exErr?'<small style="color:#e0a040">تحذير: تعذر قراءة المصروفات، فلا يُعرض الصافي لأن أي رقم الآن سيكون غير صحيح. أعد فتح الصفحة.</small>':'<small>إجمالي المصروفات المسجلة: '+money(ex)+' ، صافي تقريبي (المحصّل - المصروفات): '+money(paid-ex)+'</small>';
- $('#kp').insertAdjacentHTML('afterend','<p><small>الأرقام هنا: فواتير البيع فقط (من غير أشغال الطباعة)، غير الملغية، عن كل الفترة. بتختلف عن كارت «إجمالي المبيعات» في لوحة التحكم اللي بيحسب فواتير + أشغال طباعة من أول أمس.</small></p>');
+ let ow=null;try{ow=sum(await all('phase5_owner_withdrawals'),d=>d.amount)}catch{} $('#net').insertAdjacentHTML('beforeend','<br><small>'+(ow===null?'تعذر قراءة السحب الشخصي.':'سحب شخصي (بضاعة خرجت من المحل بدون بيع، لا يُخصم من الصافي أعلاه): '+money(ow))+'</small>');  $('#kp').insertAdjacentHTML('afterend','<p><small>الأرقام هنا: فواتير البيع فقط (من غير أشغال الطباعة)، غير الملغية، عن كل الفترة. بتختلف عن كارت «إجمالي المبيعات» في لوحة التحكم اللي بيحسب فواتير + أشغال طباعة من أول أمس.</small></p>');
  $('#ld').textContent='';
 }catch(e){if(String(e.message)!=='forbidden')msg('تعذر تحميل التقرير: '+(e.message||e),false)}})();
 
