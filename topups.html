@@ -1,0 +1,62 @@
+<!doctype html><html lang="ar" dir="rtl"><head><script src="./sb-config.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>أجمل الهدايا | أجمل الهدايا | شحن فوري</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;font-family:Cairo,Tahoma,Arial,sans-serif;background:#050810;color:#e8edf7;padding:16px;line-height:1.6}
+.wrap{max-width:980px;margin:0 auto}h1{font-size:1.4rem;margin:0 0 4px}h2{font-size:1.1rem;margin:0 0 10px}p.sub{color:#9fb0cc;margin:0 0 16px}
+a.back{color:#e8b55c;text-decoration:none}.card{overflow-x:auto;background:#0b0f1a;border:1px solid #2a2f3d;border-radius:14px;padding:16px;margin:0 0 16px}
+table{width:100%;border-collapse:collapse}th,td{text-align:right;padding:8px;border-bottom:1px solid #1f2636;vertical-align:top}th{color:#9fb0cc;font-weight:600}
+button,select{font:inherit;border-radius:10px;border:1px solid #8a6a2a;background:#141c2e;color:#e8edf7;padding:7px 12px;cursor:pointer}button.pri{background:#d9a441;border-color:#d9a441;color:#111;font-weight:700}button:disabled{opacity:.5;cursor:default}
+.tag{display:inline-block;border-radius:20px;padding:1px 10px;font-size:.85rem;background:#2a2f3d}.ok{background:#12391f}.warn{background:#3d2e0b}
+#msg{position:sticky;top:8px;z-index:5;padding:10px 14px;border-radius:10px;margin:0 0 12px;display:none}#msg.ok{display:block;background:#12391f}#msg.err{display:block;background:#4a1620}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}small{color:#9fb0cc}
+@media(max-width:640px){body{padding:10px;font-size:16px}h1{font-size:1.2rem}button,select,input{min-height:44px;font-size:16px}.row>*{flex:1 1 100%}.card{padding:12px}table{font-size:.9rem}th,td{padding:6px 5px}a.back{display:inline-block;padding:10px 0}}@media(max-width:640px){table,tbody,tr{display:block;width:100%}tr:has(th){display:none}tr{border:1px solid #2a2f3d;border-radius:10px;margin:0 0 10px;padding:4px 8px}td{display:flex;justify-content:space-between;gap:10px;border:0;padding:5px 2px}td::before{content:attr(data-label);color:#9fb0cc;flex:none}}</style></head><body><div class="wrap"><p><a class="back" href="./index.html">← العودة للوحة التحكم</a></p><div id="msg" role="status"></div><h1>شحن فوري</h1><p class="sub">سجّل كل عملية شحن: بكام بعتها للعميل وبكام اشتريتها. الربح = الفرق ويتحسب تلقائيًا. السجل للربح فقط ولا يغيّر أي خزينة أو رصيد.</p><div class="card"><form id="f" onsubmit="return false"><div class="row"><select id="kind"><option value="">نوع الشحن</option><option>رصيد موبايل</option><option>باقة إنترنت</option><option>كارت شحن</option><option>فاتورة / خدمة</option><option>أخرى</option></select><input id="price" type="number" step="0.01" min="0" placeholder="سعر البيع للعميل (ج.م)" style="font:inherit;padding:7px;border-radius:10px;background:#141c2e;color:#fff;border:1px solid #8a6a2a"><input id="cost" type="number" step="0.01" min="0" placeholder="التكلفة عليك (ج.م)" style="font:inherit;padding:7px;border-radius:10px;background:#141c2e;color:#fff;border:1px solid #8a6a2a"><input id="note" placeholder="ملاحظة (اختياري)" style="font:inherit;padding:7px;border-radius:10px;background:#141c2e;color:#fff;border:1px solid #8a6a2a"></div><div class="row"><span>الربح: <b id="pf">0.00 ج.م</b></span><button class="pri" id="add">حفظ العملية</button></div></form></div><div class="card"><h2>ملخص الربح</h2><div class="row" id="sum"></div></div><div class="card"><h2>السجل</h2><table id="tb"></table></div></div>
+<script>
+const C=window.__SB,KEY='sb-auth-session';
+const $=s=>document.querySelector(s);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=m=>(Number(m||0)/100).toFixed(2)+' ج.م';
+const ROLES={owner:'مالك',director:'مدير',employee:'موظف',cashier:'كاشير',customer:'عميل'};
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
+function jwt(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch{return{}}}
+async function token(){
+  if(!S||!S.access_token){location.href='./index.html';throw new Error('no session')}
+  if(Date.now()/1e3>(jwt(S.access_token).exp||0)-60){
+    const r=await fetch(C.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:C.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.refresh_token})});
+    const j=await r.json();if(!r.ok||!j.access_token){location.href='./index.html';throw new Error('session expired')}
+    S=j;localStorage.setItem(KEY,JSON.stringify(j));try{const q=indexedDB.open('agmal-auth',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>q.result.transaction('kv','readwrite').objectStore('kv').put(JSON.stringify(j),KEY)}catch{}
+  }
+  return S.access_token;
+}
+async function rpc(fn,body){
+  const r=await fetch(C.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:C.key,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const t=await r.text();let j;try{j=JSON.parse(t)}catch{j=t}
+  if(!r.ok)throw new Error((j&&j.message)||('http '+r.status));return j;
+}
+const list=c=>rpc('tx_list',{p_collection:c,p_where:[],p_order:[],p_after:null,p_limit:500});
+const msg=(t,ok=true)=>{const m=$('#msg');m.className=ok?'ok':'err';m.textContent=t;scrollTo(0,0)};
+let ME=null;
+async function who(roles){const uid=jwt(await token()).sub;const me=(await rpc('tx_get',{p_paths:['users/'+uid]}))['users/'+uid];ME={uid,...(me&&me.data)};
+ if(!me||me.data.status!=='active'||!roles.includes(me.data.role)){document.body.innerHTML='<div class="wrap"><p>هذه الصفحة للإدارة فقط.</p><p><a class="back" href="./index.html">← العودة</a></p></div>';throw new Error('forbidden')}}
+
+const all=async c=>{let out=[],after=null;for(;;){const r=await rpc('tx_list',{p_collection:c,p_where:[],p_order:[],p_after:after,p_limit:5000});out=out.concat(r);if(r.length<5000)break;after=[r[r.length-1].id]}return out};
+const tsOf=d=>d&&d.at&&d.at.__ts?d.at.__ts.seconds*1000:0;
+const day=ms=>new Date(ms+2*36e5).toISOString().slice(0,10);
+const uuid=()=>crypto.randomUUID().replace(/-/g,'');
+
+const COLL='phase5_topups';
+const calc=(p,c)=>Math.round(p*100)-Math.round(c*100);
+const sumOf=(rows,now)=>{const d0=day(now),m0=d0.slice(0,7);let t=0,m=0,nt=0,nm=0;for(const r of rows){const k=day(tsOf(r.data)),pr=Number(r.data.profit)||0;if(k===d0){t+=pr;nt++}if(k.slice(0,7)===m0){m+=pr;nm++}}return{today:t,todayN:nt,month:m,monthN:nm}};
+const upd=()=>{const p=parseFloat($('#price').value),c=parseFloat($('#cost').value);$('#pf').textContent=(isNaN(p)||isNaN(c))?'—':money(calc(p,c))};
+$('#price').oninput=upd;$('#cost').oninput=upd;
+async function load(){const rows=(await all(COLL)).sort((a,b)=>tsOf(b.data)-tsOf(a.data));
+ const s=sumOf(rows,Date.now());
+ $('#sum').innerHTML='<div class="card" style="flex:1;margin:0"><small>ربح النهارده ('+s.todayN+' عملية)</small><h2>'+money(s.today)+'</h2></div><div class="card" style="flex:1;margin:0"><small>ربح الشهر ('+s.monthN+' عملية)</small><h2>'+money(s.month)+'</h2></div>';
+ $('#tb').innerHTML='<tr><th>التاريخ</th><th>النوع</th><th>ملاحظة</th><th>البيع</th><th>التكلفة</th><th>الربح</th></tr>'+rows.map(r=>{const d=r.data;return '<tr><td>'+new Date(tsOf(d)).toLocaleString('ar-EG')+'</td><td>'+esc(d.kind)+'</td><td>'+esc(d.note)+'</td><td>'+money(d.price)+'</td><td>'+money(d.cost)+'</td><td>'+(d.profit<0?'<span class="tag warn">'+money(d.profit)+'</span>':money(d.profit))+'</td></tr>'}).join('')}
+$('#add').onclick=async()=>{try{const kind=$('#kind').value,note=$('#note').value.trim(),pv=parseFloat($('#price').value),cv=parseFloat($('#cost').value);
+ if(!kind)throw new Error('اختر نوع الشحن');if(!(pv>0))throw new Error('اكتب سعر البيع');if(isNaN(cv)||cv<0)throw new Error('اكتب التكلفة');
+ const price=Math.round(pv*100),cost=Math.round(cv*100),id=uuid(),ts=Date.now();
+ const data={kind,note,price,cost,profit:price-cost,at:{__ts:{seconds:Math.floor(ts/1000),nanoseconds:(ts%1000)*1e6}},actor:ME.uid};
+ await rpc('tx_commit',{p_expect:{[COLL+'/'+id]:0},p_ops:[{op:'set',path:COLL+'/'+id,data}]});
+ msg('تم الحفظ. الربح '+money(data.profit)+'.');$('#f').reset();upd();await load()}catch(e){msg(String(e.message||e),false)}};
+(async()=>{try{await who(['owner','director','manager']);await load()}catch(e){if(String(e.message)!=='forbidden')msg('تعذر التحميل: '+(e.message||e),false)}})();
+
+</script><script>(function(){const f=()=>document.querySelectorAll('table').forEach(t=>{const h=[...t.querySelectorAll('tr')].find(r=>r.querySelector('th'));if(!h)return;const L=[...h.querySelectorAll('th')].map(x=>x.innerText);t.querySelectorAll('tr').forEach(r=>[...r.querySelectorAll('td')].forEach((d,i)=>{if(L[i]&&d.getAttribute('data-label')!==L[i])d.setAttribute('data-label',L[i])}))});new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});f()})()</script></body></html>
