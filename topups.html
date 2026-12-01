@@ -48,7 +48,7 @@ const normK=t=>String(t||'').replace(/\s+/g,' ').trim();
 const kinds=rows=>{const out=[...DEF];for(const r of rows){const k=normK(r.data&&r.data.kind);if(k&&k!=='أخرى'&&!out.some(x=>x.toLowerCase()===k.toLowerCase()))out.push(k)}return out};
 const resolveK=(name,list)=>{const k=normK(name);return list.find(x=>x.toLowerCase()===k.toLowerCase())||k};
 let KL=DEF.slice();
-const fillKinds=(keep)=>{$('#kind').innerHTML='<option value="">الخدمة</option>'+KL.map(k=>'<option>'+esc(k)+'</option>').join('')+'<option>أخرى</option><option value="__new">➕ إضافة خدمة جديدة</option>';if(keep)$('#kind').value=keep;$('#newk').style.display=$('#kind').value==='__new'?'':'none'};
+const fillKinds=(keep)=>{$('#kind').innerHTML='<option value="">الخدمة</option>'+KL.map(k=>'<option>'+esc(k)+'</option>').join('')+'<option>أخرى</option><option value="__new">+ إضافة خدمة جديدة</option>';if(keep)$('#kind').value=keep;$('#newk').style.display=$('#kind').value==='__new'?'':'none'};
 $('#kind').onchange=()=>{$('#newk').style.display=$('#kind').value==='__new'?'':'none'};
 const calc=(p,c)=>Math.round(p*100)-Math.round(c*100);
 const sumOf=(rows,now)=>{const d0=day(now),m0=d0.slice(0,7);let t=0,m=0,nt=0,nm=0;for(const r of rows){const k=day(tsOf(r.data)),pr=Number(r.data.profit)||0;if(k===d0){t+=pr;nt++}if(k.slice(0,7)===m0){m+=pr;nm++}}return{today:t,todayN:nt,month:m,monthN:nm}};
