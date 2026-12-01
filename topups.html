@@ -50,7 +50,7 @@ $('#price').oninput=upd;$('#cost').oninput=upd;
 async function load(){const rows=(await all(COLL)).sort((a,b)=>tsOf(b.data)-tsOf(a.data));
  const s=sumOf(rows,Date.now());
  $('#sum').innerHTML='<div class="card" style="flex:1;margin:0"><small>ربح النهارده ('+s.todayN+' عملية)</small><h2>'+money(s.today)+'</h2></div><div class="card" style="flex:1;margin:0"><small>ربح الشهر ('+s.monthN+' عملية)</small><h2>'+money(s.month)+'</h2></div>';
- $('#tb').innerHTML='<tr><th>التاريخ</th><th>النوع</th><th>ملاحظة</th><th>البيع</th><th>التكلفة</th><th>الربح</th></tr>'+rows.map(r=>{const d=r.data;return '<tr><td>'+new Date(tsOf(d)).toLocaleString('ar-EG')+'</td><td>'+esc(d.kind)+'</td><td>'+esc(d.note)+'</td><td>'+money(d.price)+'</td><td>'+money(d.cost)+'</td><td>'+(d.profit<0?'<span class="tag warn">'+money(d.profit)+'</span>':money(d.profit))+'</td></tr>'}).join('')}
+ $('#tb').innerHTML='<tr><th>التاريخ</th><th>الخدمة</th><th>ملاحظة</th><th>البيع</th><th>التكلفة</th><th>الربح</th></tr>'+rows.map(r=>{const d=r.data;return '<tr><td>'+new Date(tsOf(d)).toLocaleString('ar-EG')+'</td><td>'+esc(d.kind)+'</td><td>'+esc(d.note)+'</td><td>'+money(d.price)+'</td><td>'+money(d.cost)+'</td><td>'+(d.profit<0?'<span class="tag warn">'+money(d.profit)+'</span>':money(d.profit))+'</td></tr>'}).join('')}
 $('#add').onclick=async()=>{try{const kind=$('#kind').value,note=$('#note').value.trim(),pv=parseFloat($('#price').value),cv=parseFloat($('#cost').value);
  if(!kind)throw new Error('اختر الخدمة');if(!(pv>0))throw new Error('اكتب سعر البيع');if(isNaN(cv)||cv<0)throw new Error('اكتب التكلفة');
  const price=Math.round(pv*100),cost=Math.round(cv*100),id=uuid(),ts=Date.now();
