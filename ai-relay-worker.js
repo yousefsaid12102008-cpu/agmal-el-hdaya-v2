@@ -15,12 +15,10 @@ const DEFAULT_ORIGINS = [
   'http://127.0.0.1:8080'
 ];
 const MODELS = new Set([
-  '@cf/meta/llama-3.1-8b-instruct',
   '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
-  '@cf/meta/llama-3.2-3b-instruct',
-  '@cf/meta/llama-3.2-1b-instruct'
+  '@cf/meta/llama-3.2-3b-instruct'
 ]);
-const DEFAULT_MODEL = '@cf/meta/llama-3.1-8b-instruct';
+const DEFAULT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const MAX_MESSAGES = 10;
 const MAX_CHARS = 12000;
 const MAX_TOKENS = 600;

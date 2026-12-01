@@ -10,7 +10,7 @@
 
   const CFG_KEY = 'agmal-ai-cfg';
   const MODELS = {
-    cfFast: '@cf/meta/llama-3.1-8b-instruct',
+    cfFast: '@cf/meta/llama-3.2-3b-instruct',
     cfSmart: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
     cfSmall: '@cf/meta/llama-3.2-3b-instruct',
     openrouter: 'meta-llama/llama-3.3-70b-instruct:free',
@@ -180,7 +180,7 @@
         return {ready:true, why:''};
       },
       async chat(o){
-        const r = await fetch(o.cfg.relayUrl, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({messages:o.messages, model:o.cfg.cfModel||MODELS.cfFast})});
+        const r = await fetch(o.cfg.relayUrl, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({messages:o.messages, model:o.cfg.cfModel||MODELS.cfSmart})});
         let j={}; try{ j = await r.json(); }catch(e){}
         if(!r.ok) throw new Error(j.error || ('http '+r.status));
         if(!j.text) throw new Error('رد فاضي من السيرفر');
@@ -218,12 +218,12 @@
   }
 
   /* ---------- الإعدادات ---------- */
-  const DEFAULT_CFG = {provider:'auto', relayUrl:'', orKey:'', cfModel:MODELS.cfFast};
+  const DEFAULT_CFG = {provider:'auto', relayUrl:'', orKey:'', cfModel:MODELS.cfSmart};
   function loadCfg(){
     try{ const raw = (typeof localStorage!=='undefined') && localStorage.getItem(CFG_KEY); const o = raw?JSON.parse(raw):{}; return Object.assign({}, DEFAULT_CFG, o||{}); }catch(e){ return Object.assign({}, DEFAULT_CFG); }
   }
   function saveCfg(cfg){
-    const clean = {provider:cfg.provider||'auto', relayUrl:String(cfg.relayUrl||'').trim(), orKey:String(cfg.orKey||'').trim(), cfModel:cfg.cfModel||MODELS.cfFast};
+    const clean = {provider:cfg.provider||'auto', relayUrl:String(cfg.relayUrl||'').trim(), orKey:String(cfg.orKey||'').trim(), cfModel:cfg.cfModel||MODELS.cfSmart};
     try{ localStorage.setItem(CFG_KEY, JSON.stringify(clean)); }catch(e){}
     return clean;
   }
