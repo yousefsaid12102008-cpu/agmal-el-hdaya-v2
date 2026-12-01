@@ -53,16 +53,18 @@ code{background:#141c2e;padding:1px 5px;border-radius:6px;direction:ltr;display:
 <ol>
 <li>اعمل حساب على <code>dash.cloudflare.com/sign-up</code> بإيميلك (مفيش بيانات دفع).</li>
 <li>Workers &amp; Pages → Create → Worker → سميه <code>agmal-ai</code> → Deploy.</li>
-<li>Edit code → امسح الكود الموجود → الصق كود <code>ai-relay-worker.js</code> من المستودع → Deploy.</li>
+<li>Edit code → امسح الكود الموجود → اضغط زر <b>«انسخ كود الـ Worker»</b> اللي تحت والصقه → Deploy.</li>
 <li>Settings → Bindings → Add → Workers AI → اسم المتغير <code>AI</code> → Save.</li>
 <li>انسخ رابط الـ Worker وحطه فوق في الخانة الأولى → حفظ.</li>
 </ol>
+<p><button type="button" id="copyw">انسخ كود الـ Worker</button></p>
 <p class="note">المفتاح الحقيقي لموديل Llama بيفضل جوه حساب Cloudflare، ومش بيتحط في التطبيق ولا في المستودع.</p>
 </details>
 <p class="note">الخصوصية: محرك القواعد و WebLLM بيشتغلوا على الجهاز بس. لو اخترت Cloudflare أو OpenRouter، السؤال وملخص بيانات المتجر (مبيعات، ديون، مصروفات) بيتبعتوا لسيرفر خارجي.</p>
 </div></div>
 
 <script>
+if(!window.AGAI){try{document.getElementById('log').innerHTML='<div class="b a">محتاج تحديث الصفحة: ملف المساعد مش متحمّل. اقفل الصفحة وافتحها تاني.</div>'}catch(e){}throw new Error('AGAI missing')}
 const C=window.__SB,KEY='sb-auth-session';
 const $=s=>document.querySelector(s);
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -118,6 +120,11 @@ async function paintEngine(){
 function openSet(){$('#prov').value=cfg.provider;$('#relay').value=cfg.relayUrl||'';$('#orkey').value=cfg.orKey||'';$('#setMsg').textContent='';paintRows();$('#set').hidden=false}
 $('#gear').onclick=openSet;$('#close').onclick=()=>{$('#set').hidden=true};
 $('#prov').onchange=paintRows;
+$('#copyw').onclick=async()=>{const b=$('#copyw');const orig=b.textContent;
+  try{const r=await fetch('./ai-relay-worker.js',{cache:'no-store'});if(!r.ok)throw new Error('http '+r.status);
+    const t=await r.text();await navigator.clipboard.writeText(t);b.textContent='اتنسخ ✓ — الصقه في Cloudflare';
+  }catch(e){b.textContent='مقدرتش أنسخ، افتح الملف: ai-relay-worker.js'}
+  setTimeout(()=>{b.textContent=orig},3000)};
 $('#save').onclick=()=>{cfg=AGAI.saveCfg({provider:$('#prov').value,relayUrl:$('#relay').value,orKey:$('#orkey').value,cfModel:cfg.cfModel});$('#setMsg').textContent='اتحفظ ✓';paintEngine()};
 $('#test').onclick=async()=>{
   const m=$('#setMsg');m.textContent='بختبر...';
