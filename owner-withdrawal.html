@@ -65,7 +65,7 @@ async function load(){
  $('#tb').innerHTML='<tr><th>التاريخ</th><th>الأصناف</th><th>السبب</th><th>المبلغ</th></tr>'+rows.map(r=>{const d=r.data;return '<tr><td data-label="التاريخ">'+new Date(tsOf(d)).toLocaleString('ar-EG')+'</td><td data-label="الأصناف">'+esc((d.items||[]).map(i=>((PRODS.find(p=>p.id===i.product)||{data:{}}).data.name||i.product)+' × '+i.qty).join('، '))+'</td><td data-label="السبب">'+esc(d.reason)+'</td><td data-label="المبلغ">'+money(d.amount)+'</td></tr>'}).join('')}
 document.addEventListener('input',e=>{if(e.target.closest('.line'))recalc()});
 $('#addline').onclick=()=>{$('#lines').insertAdjacentHTML('beforeend',lineHtml())};
-$('#save').onclick=async()=>{try{
+$('#save').onclick=async()=>{if(window.__bz)return;window.__bz=1;try{
  const it=lines(),reason=$('#reason').value.trim(),aid=$('#acc').value,amt=Math.round(parseFloat($('#amt').value)*100);
  if(!it.length)throw new Error('اختر صنفا وكمية');if(!reason)throw new Error('اكتب السبب');if(!aid)throw new Error('اختر الخزنة');if(!(amt>=0))throw new Error('اكتب مبلغا صحيحا');
  const id=uuid(),ts=Date.now(),at={__ts:{seconds:Math.floor(ts/1000),nanoseconds:(ts%1000)*1e6}};
@@ -78,6 +78,6 @@ $('#save').onclick=async()=>{try{
  ops.push({op:'update',path:ap,data:{balance:(Number(g.data.balance)||0)-amt,lastExpense:id}});
  ops.push({op:'set',path:COLL+'/'+id,data:{items:it.map(x=>({product:x.p,warehouse:WH,qty:x.q})),reason,amount:amt,account:aid,at,actor:ME.uid,kind:'owner-use'}});
  await rpc('tx_commit',{p_expect:exp,p_ops:ops});
- msg('تم تسجيل السحب. نقص المخزون وخرج '+money(amt)+' من الخزنة.');$('#reason').value='';$('#lines').innerHTML='';await load()}catch(e){msg(String(e.message||e),false)}};
+ msg('تم تسجيل السحب. نقص المخزون وخرج '+money(amt)+' من الخزنة.');$('#reason').value='';$('#lines').innerHTML='';await load()}catch(e){msg(String(e.message||e),false)}finally{window.__bz=0}};
 (async()=>{try{await who(['owner']);await load()}catch(e){if(String(e.message)!=='forbidden')msg(String(e.message),false)}})();
 </script></body></html>
