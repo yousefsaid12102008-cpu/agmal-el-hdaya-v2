@@ -58,12 +58,12 @@ async function load(){const rows=(await all(COLL)).sort((a,b)=>tsOf(b.data)-tsOf
  const s=sumOf(rows,Date.now());KL=kinds(rows);fillKinds($('#kind').value);
  $('#sum').innerHTML='<div class="card" style="flex:1;margin:0"><small>ربح النهارده ('+s.todayN+' عملية)</small><h2>'+money(s.today)+'</h2></div><div class="card" style="flex:1;margin:0"><small>ربح الشهر ('+s.monthN+' عملية)</small><h2>'+money(s.month)+'</h2></div>';
  $('#tb').innerHTML='<tr><th>التاريخ</th><th>الخدمة</th><th>ملاحظة</th><th>البيع</th><th>التكلفة</th><th>الربح</th></tr>'+rows.map(r=>{const d=r.data;return '<tr><td>'+new Date(tsOf(d)).toLocaleString('ar-EG')+'</td><td>'+esc(d.kind)+'</td><td>'+esc(d.note)+'</td><td>'+money(d.price)+'</td><td>'+money(d.cost)+'</td><td>'+(d.profit<0?'<span class="tag warn">'+money(d.profit)+'</span>':money(d.profit))+'</td></tr>'}).join('')}
-$('#add').onclick=async()=>{try{let kind=$('#kind').value;const note=$('#note').value.trim(),pv=parseFloat($('#price').value),cv=parseFloat($('#cost').value);
+$('#add').onclick=async()=>{if(window.__bz)return;window.__bz=1;try{let kind=$('#kind').value;const note=$('#note').value.trim(),pv=parseFloat($('#price').value),cv=parseFloat($('#cost').value);
  if(!kind)throw new Error('اختر الخدمة');if(kind==='__new'){kind=resolveK($('#newk').value,KL);if(!kind)throw new Error('اكتب اسم الخدمة الجديدة')}if(!(pv>0))throw new Error('اكتب سعر البيع');if(isNaN(cv)||cv<0)throw new Error('اكتب التكلفة');
  const price=Math.round(pv*100),cost=Math.round(cv*100),id=uuid(),ts=Date.now();
  const data={kind,note,price,cost,profit:price-cost,at:{__ts:{seconds:Math.floor(ts/1000),nanoseconds:(ts%1000)*1e6}},actor:ME.uid};
  await rpc('tx_commit',{p_expect:{[COLL+'/'+id]:0},p_ops:[{op:'set',path:COLL+'/'+id,data}]});
- msg('تم الحفظ ('+kind+'). الربح '+money(data.profit)+'.');$('#f').reset();$('#newk').style.display='none';upd();await load()}catch(e){msg(String(e.message||e),false)}};
+ msg('تم الحفظ ('+kind+'). الربح '+money(data.profit)+'.');$('#f').reset();$('#newk').style.display='none';upd();await load()}catch(e){msg(String(e.message||e),false)}finally{window.__bz=0}};
 fillKinds();(async()=>{try{await who(['owner','director','manager']);await load()}catch(e){if(String(e.message)!=='forbidden')msg('تعذر التحميل: '+(e.message||e),false)}})();
 
 </script><script>(function(){const f=()=>document.querySelectorAll('table').forEach(t=>{const h=[...t.querySelectorAll('tr')].find(r=>r.querySelector('th'));if(!h)return;const L=[...h.querySelectorAll('th')].map(x=>x.innerText);t.querySelectorAll('tr').forEach(r=>[...r.querySelectorAll('td')].forEach((d,i)=>{if(L[i]&&d.getAttribute('data-label')!==L[i])d.setAttribute('data-label',L[i])}))});new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});f()})()</script></body></html>
