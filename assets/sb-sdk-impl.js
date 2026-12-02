@@ -39,7 +39,7 @@ export async function getDoc(ref){let g;
   if(!g)return{metadata:{fromCache:false,hasPendingWrites:false},id:ref.id,exists:()=>false,data:()=>undefined,ref};const s=mkSnap({id:ref.id,data:g.data,version:g.version});s.ref=ref;return s;}
 export const getDocFromServer=getDoc;
 async function run(q){
-  const parts=q.path.split('/'); if(parts.length!==1)throw new Error('subcollection queries unsupported: '+q.path);
+  const parts=q.path.split('/'); if(parts.length!==1&&parts.length!==3)throw new Error('subcollection queries unsupported: '+q.path);
   const where=(q.where||[]).map(w=>[w.f,w.op,w.v]); let order=(q.order||[]).map(o=>[o.f,o.d]); const idLast=order.length&&order.at(-1)[0]===DOCID; if(idLast)order=order.slice(0,-1);
   let after=null;if(q.after){const a=q.after;if(a.length===1&&a[0]&&typeof a[0].data==='function'){const d=a[0].data();after=order.map(o=>String(o[0]).split('.').reduce((x,k)=>x==null?x:x[k],d)).concat([a[0].id]);}else after=a;}
   const rows=await R()('tx_list',{p_collection:q.path,p_where:where,p_order:order,p_after:after,p_limit:q.limit||5000});
