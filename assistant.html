@@ -95,7 +95,7 @@ let D=null;
 async function data(){
  const [cu,pr,st,sa,canc,ex,ac,wh]=await Promise.all(['phase3_customers','products','stock','phase3_sales','phase3_sale_cancellations','phase5_expenses','phase3_accounts','warehouses'].map(c=>all(c).catch(()=>[])));
  const cancelled=new Set(canc.map(r=>r.id));
- D={cu:cu.filter(r=>r.data.active!==false),pr:pr.filter(r=>r.data.active!==false),st,sa:sa.filter(r=>!cancelled.has(r.id)),ex,ac:ac.filter(r=>r.data.active!==false)};
+ D={cu:cu.filter(r=>r.data.active!==false),pr:pr.filter(r=>r.data.active!==false),st,sa:sa.filter(r=>!cancelled.has(r.id)),ex:ex.filter(r=>!r.data.deleted),ac:ac.filter(r=>r.data.active!==false)};
  D.qty={};for(const r of st){const p=r.data.product;D.qty[p]=(D.qty[p]||0)+Number(r.data.qty||0)}
 }
 
