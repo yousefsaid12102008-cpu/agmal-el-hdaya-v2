@@ -47,7 +47,7 @@ let ACC=[];async function accs(){ACC=(await all('phase3_accounts')).filter(r=>r.
 async function load(){await accs();const rows=(await all(COLL)).sort((a,b)=>tsOf(b.data)-tsOf(a.data));
  $('#tb').innerHTML='<tr><th>التاريخ</th><th>المورد</th><th>ملاحظة</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي للمورد</th><th>الخزينة</th></tr>'+rows.map(r=>{const d=r.data;return '<tr><td>'+new Date(tsOf(d)).toLocaleString('ar-EG')+'</td><td>'+esc(d.supplier)+'</td><td>'+esc(d.note)+'</td><td>'+money(d.amount)+'</td><td>'+money(d.paid)+'</td><td>'+money((d.amount||0)-(d.paid||0))+'</td><td>'+esc((ACC.find(a=>a.id===d.account)||{data:{}}).data.name||'—')+'</td></tr>'}).join('');
  $('#tot').textContent=money(rows.reduce((s,r)=>s+(Number(r.data.amount)||0),0))}
-$('#add').onclick=async()=>{try{const amt=Math.round(parseFloat($('#amt').value)*100),paid=Math.round((parseFloat($('#paid').value)||0)*100),sup=$('#sup').value.trim(),note=$('#note').value.trim();if(!sup)throw new Error('اكتب اسم المورد');if(!(amt>0))throw new Error('اكتب إجمالي صحيحًا');if(paid<0||paid>amt)throw new Error('المدفوع لازم بين 0 والإجمالي');const ded=paid;
+$('#add').onclick=async()=>{if(window.__bz)return;window.__bz=1;try{const amt=Math.round(parseFloat($('#amt').value)*100),paid=Math.round((parseFloat($('#paid').value)||0)*100),sup=$('#sup').value.trim(),note=$('#note').value.trim();if(!sup)throw new Error('اكتب اسم المورد');if(!(amt>0))throw new Error('اكتب إجمالي صحيحًا');if(paid<0||paid>amt)throw new Error('المدفوع لازم بين 0 والإجمالي');const ded=paid;
  const aid=$('#acc').value;if(ded>0&&!aid)throw new Error('اختر الخزينة');
  const id=uuid();const ts=Date.now();
  const data=Object.assign({amount:amt,paid:paid,supplier:sup,note:note,kind:'simple'},{account:ded>0?aid:null,deducted:ded,at:{__ts:{seconds:Math.floor(ts/1000),nanoseconds:(ts%1000)*1e6}},actor:ME.uid});
@@ -55,7 +55,7 @@ $('#add').onclick=async()=>{try{const amt=Math.round(parseFloat($('#amt').value)
  if(ded>0){const p='phase3_accounts/'+aid;const g=(await rpc('tx_get',{p_paths:[p]}))[p];if(!g)throw new Error('الخزينة غير موجودة');
   exp[p]=g.version;ops.push({op:'update',path:p,data:{balance:(Number(g.data.balance)||0)-ded,lastExpense:id}})}
  await rpc('tx_commit',{p_expect:exp,p_ops:ops});
- msg('تم الحفظ وخصم '+money(ded)+' من الخزينة.');$('#f').reset();await load()}catch(e){msg(String(e.message||e),false)}};
+ msg('تم الحفظ وخصم '+money(ded)+' من الخزينة.');$('#f').reset();await load()}catch(e){msg(String(e.message||e),false)}finally{window.__bz=0}};
 (async()=>{try{await who(['owner','director']);await load()}catch(e){if(String(e.message)!=='forbidden')msg('تعذر التحميل: '+(e.message||e),false)}})();
 
 </script><script>(function(){const f=()=>document.querySelectorAll('table').forEach(t=>{const h=[...t.querySelectorAll('tr')].find(r=>r.querySelector('th'));if(!h)return;const L=[...h.querySelectorAll('th')].map(x=>x.innerText);t.querySelectorAll('tr').forEach(r=>[...r.querySelectorAll('td')].forEach((d,i)=>{if(L[i]&&d.getAttribute('data-label')!==L[i])d.setAttribute('data-label',L[i])}))});new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});f()})()</script></body></html>
