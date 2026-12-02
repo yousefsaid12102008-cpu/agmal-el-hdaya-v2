@@ -8,7 +8,7 @@ button,select{font:inherit;border-radius:10px;border:1px solid #8a6a2a;backgroun
 .tag{display:inline-block;border-radius:20px;padding:1px 10px;font-size:.85rem;background:#2a2f3d}.ok{background:#12391f}.warn{background:#3d2e0b}
 #msg{position:sticky;top:8px;z-index:5;padding:10px 14px;border-radius:10px;margin:0 0 12px;display:none}#msg.ok{display:block;background:#12391f}#msg.err{display:block;background:#4a1620}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}small{color:#9fb0cc}
-@media(max-width:640px){body{padding:10px;font-size:16px}h1{font-size:1.2rem}button,select,input{min-height:44px;font-size:16px}.row>*{flex:1 1 100%}.card{padding:12px}table{font-size:.9rem}th,td{padding:6px 5px}a.back{display:inline-block;padding:10px 0}}@media(max-width:640px){table,tbody,tr{display:block;width:100%}tr:has(th){display:none}tr{border:1px solid #2a2f3d;border-radius:10px;margin:0 0 10px;padding:4px 8px}td{display:flex;justify-content:space-between;gap:10px;border:0;padding:5px 2px}td::before{content:attr(data-label);color:#9fb0cc;flex:none}}</style></head><body><div class="wrap"><p><a class="back" href="./index.html">← العودة للوحة التحكم</a></p><div id="msg" role="status"></div><h1>المصروفات</h1><p class="sub">سجّل مصروفات المحل. تدخل في صافي التقارير. المبلغ يُخصم من الخزينة التي تختارها (ويجوز أن يصير الرصيد بالسالب).</p><div class="card"><form id="f" onsubmit="return false"><div class="row"><input id="amt" type="number" step="0.01" min="0" placeholder="المبلغ بالجنيه" style="font:inherit;padding:7px;border-radius:10px;background:#141c2e;color:#fff;border:1px solid #8a6a2a"><select id="cat"><option value="">البند</option><option>إيجار</option><option>كهرباء ومياه</option><option>رواتب</option><option>نقل</option><option>أدوات وخامات</option><option>أخرى</option></select><input id="note" placeholder="ملاحظة" style="font:inherit;padding:7px;border-radius:10px;background:#141c2e;color:#fff;border:1px solid #8a6a2a"><select id="acc"><option value="">من أي خزينة؟</option></select><button class="pri" id="add">حفظ المصروف</button></div></form></div><div class="card"><h2>السجل — الإجمالي: <span id="tot">—</span></h2><table id="tb"></table></div></div>
+@media(max-width:640px){body{padding:10px;font-size:16px}h1{font-size:1.2rem}button,select,input{min-height:44px;font-size:16px}.row>*{flex:1 1 100%}.card{padding:12px}table{font-size:.9rem}th,td{padding:6px 5px}a.back{display:inline-block;padding:10px 0}}@media(max-width:640px){table,tbody,tr{display:block;width:100%}tr:has(th){display:none}tr{border:1px solid #2a2f3d;border-radius:10px;margin:0 0 10px;padding:4px 8px}td{display:flex;justify-content:space-between;gap:10px;border:0;padding:5px 2px}td::before{content:attr(data-label);color:#9fb0cc;flex:none}}</style></head><body><div class="wrap"><p><a class="back" href="./index.html">← العودة للوحة التحكم</a></p><div id="msg" role="status"></div><h1>المصروفات</h1><p class="sub">سجّل مصروفات المحل. تدخل في صافي التقارير. المبلغ يُخصم من الخزينة التي تختارها (ويجوز أن يصير الرصيد بالسالب).</p><div class="card"><form id="f" onsubmit="return false"><div class="row"><input id="amt" type="number" step="0.01" min="0" placeholder="المبلغ بالجنيه" style="font:inherit;padding:7px;border-radius:10px;background:#141c2e;color:#fff;border:1px solid #8a6a2a"><select id="cat"><option value="">البند</option><option>إيجار</option><option>كهرباء ومياه</option><option>رواتب</option><option>نقل</option><option>أدوات وخامات</option><option>أخرى</option></select><input id="note" placeholder="ملاحظة" style="font:inherit;padding:7px;border-radius:10px;background:#141c2e;color:#fff;border:1px solid #8a6a2a"><select id="acc"><option value="">من أي خزينة؟</option></select><button class="pri" id="add">حفظ المصروف</button><button type="button" id="cnl" style="display:none">إلغاء التعديل</button></div></form></div><div class="card"><h2>السجل — الإجمالي: <span id="tot">—</span></h2><table id="tb"></table></div></div>
 <script>
 const C=window.__SB,KEY='sb-auth-session';
 const $=s=>document.querySelector(s);
@@ -43,19 +43,42 @@ const day=ms=>new Date(ms+2*36e5).toISOString().slice(0,10);
 const uuid=()=>crypto.randomUUID().replace(/-/g,'');
 
 const COLL='phase5_expenses';
-let ACC=[];async function accs(){ACC=(await all('phase3_accounts')).filter(r=>r.data.active!==false);$('#acc').innerHTML='<option value="">من أي خزينة؟</option>'+ACC.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.data.name)+(r.data.description?' - '+esc(r.data.description):'')+' ('+money(r.data.balance)+')</option>').join('')}
-async function load(){await accs();const rows=(await all(COLL)).sort((a,b)=>tsOf(b.data)-tsOf(a.data));
- $('#tb').innerHTML='<tr><th>التاريخ</th><th>البند</th><th>ملاحظة</th><th>المبلغ</th><th>الخزينة</th></tr>'+rows.map(r=>{const d=r.data;return '<tr><td>'+new Date(tsOf(d)).toLocaleString('ar-EG')+'</td><td>'+esc(d.category)+'</td><td>'+esc(d.note)+'</td><td>'+money(d.amount)+'</td><td>'+esc((ACC.find(a=>a.id===d.account)||{data:{}}).data.name||'—')+'</td></tr>'}).join('');
+let ROWS=[],EDIT=null,BUSY=false;let ACC=[];async function accs(){ACC=(await all('phase3_accounts')).filter(r=>r.data.active!==false);$('#acc').innerHTML='<option value="">من أي خزينة؟</option>'+ACC.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.data.name)+(r.data.description?' - '+esc(r.data.description):'')+' ('+money(r.data.balance)+')</option>').join('')}
+async function load(){await accs();const rows=(await all(COLL)).filter(r=>!r.data.deleted).sort((a,b)=>tsOf(b.data)-tsOf(a.data));
+ $('#tb').innerHTML='<tr><th>التاريخ</th><th>البند</th><th>ملاحظة</th><th>المبلغ</th><th>الخزينة</th><th></th></tr>'+rows.map(r=>{const d=r.data;return '<tr><td>'+new Date(tsOf(d)).toLocaleString('ar-EG')+'</td><td>'+esc(d.category)+'</td><td>'+esc(d.note)+'</td><td>'+money(d.amount)+'</td><td>'+esc((ACC.find(a=>a.id===d.account)||{data:{}}).data.name||'—')+'</td><td><button data-ed="'+esc(r.id)+'">تعديل</button> <button data-del="'+esc(r.id)+'">حذف</button></td></tr>'}).join('');
+ ROWS=rows;
  $('#tot').textContent=money(rows.reduce((s,r)=>s+(Number(r.data.amount)||0),0))}
-$('#add').onclick=async()=>{try{const amt=Math.round(parseFloat($('#amt').value)*100),cat=$('#cat').value,note=$('#note').value.trim();if(!(amt>0))throw new Error('اكتب مبلغًا صحيحًا');if(!cat)throw new Error('اختر البند');const ded=amt;
+const setBtn=()=>{$('#add').textContent=EDIT?'حفظ التعديل':'حفظ المصروف';$('#cnl').style.display=EDIT?'':'none'};
+const stamp=()=>{const ts=Date.now();return{__ts:{seconds:Math.floor(ts/1000),nanoseconds:(ts%1000)*1e6}}};
+$('#add').onclick=async()=>{if(BUSY)return;BUSY=true;$('#add').disabled=true;try{const amt=Math.round(parseFloat($('#amt').value)*100),cat=$('#cat').value,note=$('#note').value.trim();if(!(amt>0))throw new Error('اكتب مبلغًا صحيحًا');if(!cat)throw new Error('اختر البند');const ded=amt;
  const aid=$('#acc').value;if(ded>0&&!aid)throw new Error('اختر الخزينة');
+ if(EDIT){
+  const ep=COLL+'/'+EDIT;const cur=(await rpc('tx_get',{p_paths:[ep]}))[ep];if(!cur||cur.data.deleted)throw new Error('المصروف غير موجود أو محذوف');
+  const oa=cur.data.account,od=Number(cur.data.deducted)||0,exp={[ep]:cur.version},ops=[];
+  const bal={};const need=[...new Set([oa,aid].filter(Boolean))];
+  for(const a of need){const p='phase3_accounts/'+a;const g=(await rpc('tx_get',{p_paths:[p]}))[p];if(!g)throw new Error('الخزينة غير موجودة');exp[p]=g.version;bal[a]=Number(g.data.balance)||0}
+  if(oa)bal[oa]+=od;bal[aid]-=ded;
+  ops.push({op:'update',path:ep,data:{amount:amt,category:cat,note:note,account:aid,deducted:ded,editedAt:stamp(),editedBy:ME.uid}});
+  for(const a of need)ops.push({op:'update',path:'phase3_accounts/'+a,data:{balance:bal[a],lastExpense:EDIT}});
+  await rpc('tx_commit',{p_expect:exp,p_ops:ops});
+  msg('تم تعديل المصروف وتسوية الخزينة.');EDIT=null;setBtn();$('#f').reset();await load();return}
  const id=uuid();const ts=Date.now();
  const data=Object.assign({amount:amt,category:cat,note:note},{account:ded>0?aid:null,deducted:ded,at:{__ts:{seconds:Math.floor(ts/1000),nanoseconds:(ts%1000)*1e6}},actor:ME.uid});
  const ops=[{op:'set',path:COLL+'/'+id,data}],exp={[COLL+'/'+id]:0};
  if(ded>0){const p='phase3_accounts/'+aid;const g=(await rpc('tx_get',{p_paths:[p]}))[p];if(!g)throw new Error('الخزينة غير موجودة');
   exp[p]=g.version;ops.push({op:'update',path:p,data:{balance:(Number(g.data.balance)||0)-ded,lastExpense:id}})}
  await rpc('tx_commit',{p_expect:exp,p_ops:ops});
- msg('تم الحفظ وخصم '+money(ded)+' من الخزينة.');$('#f').reset();await load()}catch(e){msg(String(e.message||e),false)}};
+ msg('تم الحفظ وخصم '+money(ded)+' من الخزينة.');$('#f').reset();await load()}catch(e){msg(String(e.message||e),false)}finally{BUSY=false;$('#add').disabled=false}};
+$('#cnl').onclick=()=>{EDIT=null;setBtn();$('#f').reset()};
+$('#tb').onclick=async e=>{const b=e.target.closest('button');if(!b||BUSY)return;const eid=b.getAttribute('data-ed'),did=b.getAttribute('data-del');
+ if(eid){const r=ROWS.find(x=>x.id===eid);if(!r)return;EDIT=eid;$('#amt').value=(Number(r.data.amount)/100).toFixed(2);$('#cat').value=r.data.category||'';$('#note').value=r.data.note||'';$('#acc').value=r.data.account||'';setBtn();scrollTo(0,0);return}
+ if(did){const r=ROWS.find(x=>x.id===did);if(!r)return;if(!confirm('حذف مصروف '+money(r.data.amount)+' ('+(r.data.category||'')+')؟ هيرجع المبلغ للخزينة، والسجل هيفضل محفوظ.'))return;
+  BUSY=true;try{const ep=COLL+'/'+did;const cur=(await rpc('tx_get',{p_paths:[ep]}))[ep];if(!cur||cur.data.deleted)throw new Error('المصروف محذوف بالفعل');
+   const exp={[ep]:cur.version},ops=[{op:'update',path:ep,data:{deleted:true,deletedAt:stamp(),deletedBy:ME.uid}}];
+   const a=cur.data.account,d=Number(cur.data.deducted)||0;
+   if(a&&d>0){const p='phase3_accounts/'+a;const g=(await rpc('tx_get',{p_paths:[p]}))[p];if(g){exp[p]=g.version;ops.push({op:'update',path:p,data:{balance:(Number(g.data.balance)||0)+d,lastExpense:did}})}}
+   await rpc('tx_commit',{p_expect:exp,p_ops:ops});if(EDIT===did){EDIT=null;setBtn();$('#f').reset()}
+   msg('تم حذف المصروف وإرجاع '+money(d)+' للخزينة.');await load()}catch(er){msg(String(er.message||er),false)}finally{BUSY=false}}};
 (async()=>{try{await who(['owner','director']);await load()}catch(e){if(String(e.message)!=='forbidden')msg('تعذر التحميل: '+(e.message||e),false)}})();
 
 </script><script>(function(){const f=()=>document.querySelectorAll('table').forEach(t=>{const h=[...t.querySelectorAll('tr')].find(r=>r.querySelector('th'));if(!h)return;const L=[...h.querySelectorAll('th')].map(x=>x.innerText);t.querySelectorAll('tr').forEach(r=>[...r.querySelectorAll('td')].forEach((d,i)=>{if(L[i]&&d.getAttribute('data-label')!==L[i])d.setAttribute('data-label',L[i])}))});new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});f()})()</script></body></html>
