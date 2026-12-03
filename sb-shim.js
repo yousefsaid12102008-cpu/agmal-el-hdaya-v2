@@ -33,5 +33,15 @@ function rv(v){if(v&&typeof v==='object'){if(Array.isArray(v))return v.map(rv);i
       catch(e){ if(e.code==='40001' && a<20) continue; throw e; }
     }
   }
-  globalThis.__sbStore = { transaction }; globalThis.__sbRpc = rpc; globalThis.__sbRv = rv;
+  const rc=new Map(),TTL=10000;
+  function cachedRpc(fn,body){
+    if(fn!=='tx_list'&&fn!=='tx_get'){ rc.clear(); return rpc(fn,body).finally(()=>rc.clear()); }
+    const k=fn+JSON.stringify(body), h=rc.get(k), now=Date.now();
+    if(h&&now-h.t<TTL) return h.p.then(v=>structuredClone(v));
+    const p=rpc(fn,body); const e={t:now+1e9,p}; rc.set(k,e); p.then(()=>{e.t=Date.now()},()=>{});
+    p.catch(()=>{ if(rc.get(k)===e) rc.delete(k); });
+    return p.then(v=>structuredClone(v));
+  }
+  const tr0=transaction; async function transaction2(fn){ try{ return await tr0(fn); } finally{ rc.clear(); } }
+  globalThis.__sbStore = { transaction: transaction2 }; globalThis.__sbRpc = cachedRpc; globalThis.__sbRv = rv;
 })();
