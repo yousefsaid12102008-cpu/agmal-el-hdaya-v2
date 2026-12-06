@@ -67,7 +67,7 @@ function fmt(ms){return ms?new Date(ms).toLocaleString('ar-EG',{dateStyle:'mediu
 function counts(){$('#tc').textContent=$('#t').value.length+' / 60';$('#bc').textContent=$('#b').value.length+' / 200'}
 function preview(){const p=$('#prev');p.style.display='block';p.innerHTML='<b>'+esc($('#t').value||'العنوان')+'</b><span class="tag '+KIND+'">'+KINDS[KIND]+'</span><br>'+esc($('#b').value||'النص')+'<small style="display:block">الآن · من المالك</small>'}
 async function hist(){try{const r=(await all(COLL)).map(x=>({id:x.id,...x.data})).filter(d=>!d.deleted).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,30);
- $('#hist').innerHTML=r.length?r.map(d=>'<div class="it"><b>'+esc(d.title)+'</b><span class="tag '+esc(d.kind)+'">'+esc(KINDS[d.kind]||'')+'</span><br>'+esc(d.body)+'<small>'+fmt(d.at)+' · لـ '+esc(AUD[d.aud]||'')+' · '+(d.targets||0)+' مستخدم'+(d.pushSent!=null?' · وصل موبايل لـ '+d.pushSent:'')+'</small><button type="button" class="del" data-del="'+esc(d.id)+'" data-t="'+esc(d.title)+'">حذف</button></div>').join(''):'<small>لسه ما نشرتش حاجة.</small>';document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>del(b.dataset.del,b.dataset.t))}catch(e){$('#hist').innerHTML='<small>تعذر تحميل السجل: '+esc(e.message||e)+'</small>'}}
+ $('#hist').innerHTML=r.length?r.map(d=>'<div class="it"><b>'+esc(d.title)+'</b><span class="tag '+esc(d.kind)+'">'+esc(KINDS[d.kind]||'')+'</span><br>'+esc(d.body)+'<small>'+fmt(d.at)+' · لـ '+esc(AUD[d.aud]||'')+' · '+(d.targets||0)+' مستخدم'+(d.pushSent!=null?' · وصل موبايل لـ '+d.pushSent:'')+(d.fcmSent!=null?' · وصل تطبيق لـ '+d.fcmSent:'')+'</small><button type="button" class="del" data-del="'+esc(d.id)+'" data-t="'+esc(d.title)+'">حذف</button></div>').join(''):'<small>لسه ما نشرتش حاجة.</small>';document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>del(b.dataset.del,b.dataset.t))}catch(e){$('#hist').innerHTML='<small>تعذر تحميل السجل: '+esc(e.message||e)+'</small>'}}
 async function del(id,t){
  if(!await ask('هتحذف الخبر «'+t+'». هيختفي من الجرس عند كل المستخدمين ومن السجل. لو الإشعار وصل موبايلات فعلًا، مش هينسحب منها. متأكد؟','أيوه، احذف'))return;
  try{const p=COLL+'/'+id;const g=(await rpc('tx_get',{p_paths:[p]}))[p];if(!g){say('الخبر مش موجود.','err');await hist();return}
@@ -84,12 +84,15 @@ async function publish(){
   const doc={kind:KIND,title,body,aud,at,actor:ME.uid,targets:T.length};
   await rpc('tx_commit',{p_expect:{[p]:0},p_ops:[{op:'set',path:p,data:doc}]});
   let note='اتنشر في الجرس لـ '+T.length+' مستخدم.',kind='ok';
-  try{const r=await fetch(C.url+'/functions/v1/send-push',{method:'POST',headers:{apikey:C.key,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify({title:(KIND==='alert'?'⚠️ ':'')+title,body,url:'./index.html',user_ids:T.map(u=>u.id)})});
-   const j=await r.json().catch(()=>({}));
-   if(r.ok){note+=' إشعار الموبايل وصل لـ '+(j.sent||0)+' جهاز'+((j.sent||0)===0?' (لسه ما حدش فعّل الإشعارات على موبايله)':'')+'.';
-    const g=(await rpc('tx_get',{p_paths:[p]}))[p];await rpc('tx_commit',{p_expect:{[p]:g.version},p_ops:[{op:'update',path:p,data:{pushSent:j.sent||0}}]}).catch(()=>{})}
-   else{note+=' بس إرسال إشعار الموبايل ما اشتغلش ('+(j.error||r.status)+'). الخبر ظاهر في الجرس.';kind='warn'}}
-  catch(e){note+=' بس إرسال إشعار الموبايل ما اشتغلش (مفيش اتصال بالخدمة). الخبر ظاهر في الجرس.';kind='warn'}
+  const call=async(fn)=>{try{const r=await fetch(C.url+'/functions/v1/'+fn,{method:'POST',headers:{apikey:C.key,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify({title:(KIND==='alert'?'⚠️ ':'')+title,body,url:'./index.html',user_ids:T.map(u=>u.id)})});
+   const j=await r.json().catch(()=>({}));return r.ok?{ok:1,sent:j.sent||0}:{ok:0,e:(j&&j.error)||r.status}}catch(e){return{ok:0,e:'offline'}}};
+  const w=await call('send-push'),f=await call('send-push-fcm');
+  if(w.ok)note+=' إشعار المتصفح وصل لـ '+w.sent+' جهاز.';
+  else{note+=' بس إشعار المتصفح ما اشتغلش ('+w.e+').';kind='warn'}
+  if(f.ok)note+=' إشعار التطبيق وصل لـ '+f.sent+' جهاز'+((f.sent===0)?' (لسه ما حدش فعّل إشعارات التطبيق)':'')+'.';
+  else{note+=' وإشعار التطبيق ما اشتغلش ('+f.e+').';kind='warn'}
+  note+=' الخبر ظاهر في الجرس.';
+  try{const g=(await rpc('tx_get',{p_paths:[p]}))[p];await rpc('tx_commit',{p_expect:{[p]:g.version},p_ops:[{op:'update',path:p,data:{pushSent:w.ok?w.sent:null,fcmSent:f.ok?f.sent:null}}]}).catch(()=>{})}catch(e){}
   say(note,kind);$('#t').value='';$('#b').value='';$('#prev').style.display='none';counts();await hist()
  }catch(e){say('ما اتنشرش: '+(e.message||e),'err')}finally{btn.disabled=false}}
 document.querySelectorAll('#kinds .chip').forEach(b=>b.onclick=()=>{KIND=b.dataset.k;document.querySelectorAll('#kinds .chip').forEach(x=>x.classList.toggle('on',x===b));if($('#prev').style.display==='block')preview()});
