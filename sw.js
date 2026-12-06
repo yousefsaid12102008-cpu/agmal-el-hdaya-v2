@@ -1,4 +1,4 @@
-const V='agmal-v9';
+const V='agmal-v10';
 const SHELL=["./", "./sb-config.js", "./sb-shim.js", "./icon-192.png", "./assets/2-cx1-mx3-app-db1.js", "./assets/60-pv2f-policy-DOTb2-uW.js", "./assets/62-pv2f-preload-helper-DclECHGd.js", "./assets/47-pv2f-index.esm-C6Uy574_.js", "./assets/49-pv2f-index.esm-CnELAr16.js", "./assets/54-pv2f-phase2-CJZZRH1s.js", "./assets/41-pv2f-contact-BCYN-qog.js", "./assets/39-pv2f-app-CmgTnUwe.css", "./sb-mobile.css", "./sb-print.css", "./bell.js", "./push-fcm.js", "./ai-fab.js", "./dl-app.js", "./index.html"];
 self.addEventListener('install',e=>{e.waitUntil((async()=>{try{const c=await caches.open(V);await Promise.all(SHELL.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})))}catch(_){}})());self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k!==V)await caches.delete(k);await self.clients.claim()})()));
