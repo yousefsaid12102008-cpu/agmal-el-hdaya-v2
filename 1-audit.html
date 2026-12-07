@@ -1,0 +1,122 @@
+<!doctype html><html lang="ar" dir="rtl"><head><script src="./sb-config.js"></script><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>أجمل الهدايا | سجل التدقيق</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;font-family:Cairo,Tahoma,Arial,sans-serif;background:#060A13;color:#e8edf7;padding:16px;line-height:1.6}
+.wrap{max-width:1040px;margin:0 auto}h1{font-size:1.4rem;margin:0 0 4px;color:#e9bd72}p.sub{color:#9fb0cc;margin:0 0 16px}
+a.back{color:#9ecbff;text-decoration:none}.card{overflow-x:auto;background:#0e1626;border:1px solid #22304a;border-radius:14px;padding:16px;margin:0 0 16px}
+table{width:100%;border-collapse:collapse}th,td{text-align:right;padding:8px;border-bottom:1px solid #1d2a42;vertical-align:top;font-size:.92rem}th{color:#9fb0cc;font-weight:600}
+button,select,input{font:inherit;border-radius:10px;border:1px solid #35507a;background:#16233a;color:#e8edf7;padding:7px 12px;cursor:pointer}
+button.pri{background:#e9bd72;border-color:#e9bd72;color:#101724;font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+.tag{display:inline-block;border-radius:20px;padding:1px 10px;font-size:.8rem;background:#1b2a45;color:#cfe0ff}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:.82rem;color:#9fb0cc;direction:ltr}
+#msg{padding:10px 14px;border-radius:10px;margin:0 0 12px;display:none}#msg.ok{display:block;background:#12391f}#msg.err{display:block;background:#4a1620}
+.empty{color:#9fb0cc;text-align:center;padding:18px}
+</style></head><body><div class="wrap">
+<h1>سجل التدقيق</h1>
+<p class="sub">كل تعديل على الأصناف والفئات والمخزون والطلبات، مين عمله وإمتى. قراءة فقط — الصفحة لا تعدّل أي بيانات. <a class="back" href="./index.html">← العودة للوحة</a></p>
+<div id="msg"></div>
+<div class="row">
+  <select id="kind"></select>
+  <input id="q" type="search" placeholder="بحث بالاسم أو الكود أو الحساب" style="min-width:220px">
+  <button class="pri" id="reload">تحديث من الخادم</button>
+  <span id="cnt" class="tag"></span>
+</div>
+<div class="card"><table><thead><tr><th style="width:150px">الوقت</th><th style="width:170px">النوع</th><th style="width:170px">الحساب</th><th>التفاصيل</th></tr></thead><tbody id="rows"><tr><td colspan="4" class="empty">جار التحميل…</td></tr></tbody></table></div>
+</div>
+<script>
+const C=window.__SB,KEY='sb-auth-session';
+const $=s=>document.querySelector(s);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
+function jwt(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch{return{}}}
+async function token(){
+  if(!S||!S.access_token){location.href='./index.html';throw new Error('no session')}
+  if(Date.now()/1e3>(jwt(S.access_token).exp||0)-60){
+    const r=await fetch(C.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:C.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.refresh_token})});
+    const j=await r.json();if(!r.ok||!j.access_token){location.href='./index.html';throw new Error('session expired')}
+    S=j;localStorage.setItem(KEY,JSON.stringify(j));
+  }
+  return S.access_token;
+}
+async function rpc(fn,body){
+  const r=await fetch(C.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:C.key,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+  const t=await r.text();let j;try{j=JSON.parse(t)}catch{j=t}
+  if(!r.ok)throw new Error((j&&j.message)||('http '+r.status));return j;
+}
+const KINDS=[
+  ['product_audit','تعديل صنف'],['product_variant_audit','تعديل لون/متغير'],['product_group_audit','تعديل مجموعة ألوان'],
+  ['product_image_audit','تعديل صورة صنف'],['catalog_audit','تعديل كتالوج'],['category_audit','تعديل فئة'],
+  ['inventory_scope_audit','تعديل نطاق مخزون'],['phase3_order_audit','تعديل طلب'],['phase3_fulfillment_audit','تجهيز/تسليم طلب']
+];
+const msg=(t,ok=true)=>{const m=$('#msg');m.className=ok?'ok':'err';m.textContent=t};
+function ts(v){
+  if(v==null)return null;
+  if(typeof v==='object'&&v.__ts&&typeof v.__ts.seconds==='number')return v.__ts.seconds*1000;
+  if(typeof v==='object'&&typeof v.seconds==='number')return v.seconds*1000;
+  if(typeof v==='number')return v<1e12?v*1000:v;
+  if(typeof v==='string'){const d=Date.parse(v);if(!isNaN(d))return d;}
+  return null;
+}
+function when(r){
+  const d=r.data||{};
+  for(const k of ['at','createdAt','created_at','time','ts','updatedAt','savedAt']){
+    const t=ts(d[k]); if(t)return t;
+  }
+  const t=ts(r.__ts)||ts(r.ts); return t||null;
+}
+function fmt(t){if(!t)return '—';const d=new Date(t);const p=n=>String(n).padStart(2,'0');
+  return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' · '+p(d.getHours())+':'+p(d.getMinutes());}
+const USERS={};
+function who(r){const d=r.data||{};const v=d.actor||d.by||d.user||d.actorName||d.email||d.uid||'—';const s=String(v);return USERS[s]||s;}
+function detail(r){
+  const d=r.data||{};const parts=[];
+  const nm=d.name||(d.after&&d.after.name)||d.productName||d.code||(d.after&&d.after.code);
+  if(nm)parts.push(String(nm));
+  const isObj=v=>v&&typeof v==='object'&&!Array.isArray(v);  const after=isObj(d.after)?d.after:{},before=isObj(d.before)?d.before:{};  if(!Object.keys(after).length&&!Object.keys(before).length){const raw=[d.after,d.before].filter(v=>typeof v==='string'&&v.trim());if(raw.length)parts.push(raw[0].slice(0,80));}
+  const META=['name','code','at','version','lastChange','id','__ts','updatedAt','createdAt','actor'];
+  const keys=[...new Set([...Object.keys(after),...Object.keys(before)])].filter(k=>!META.includes(k));
+  const ch=keys.filter(k=>JSON.stringify(after[k])!==JSON.stringify(before[k])).slice(0,4)
+    .map(k=>{const f=v=>{if(v&&typeof v==='object'&&v.__ts)return new Date(v.__ts.seconds*1000).toLocaleDateString('ar-EG');return JSON.stringify(v??'—')};const ob=x=>x&&typeof x==='object'&&!x.__ts;if(ob(after[k])||ob(before[k]))return k+': تغيّر';return k+': '+f(before[k])+' → '+f(after[k])}).filter(x=>!x.endsWith('"—" → ""'))
+  if(ch.length)parts.push(ch.join(' · '));
+  else if(Object.keys(d).length&&!parts.length){const rest={};Object.keys(d).forEach(k=>{if(!META.includes(k)&&k!=='warehouse'&&k!=='jpeg')rest[k]=d[k]});const k2=Object.keys(rest);if(k2.length)parts.push(k2.slice(0,4).map(k=>k+': '+JSON.stringify(rest[k]??'—').slice(0,70)).join(' · '));else parts.push('تحديث'+(d.warehouse?' · مخزن '+d.warehouse:''));}
+  return parts.join(' — ').slice(0,320)||'—';
+}
+let DATA=[];
+function render(){
+  const k=$('#kind').value, q=$('#q').value.trim().toLowerCase();
+  const list=DATA.filter(r=>(!k||r.kind===k)&&(!q||((r.text||'')+' '+(r.actor||'')).toLowerCase().includes(q)))
+    .sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,400);
+  $('#cnt').textContent=list.length+' سجل';
+  $('#rows').innerHTML=list.length?list.map(r=>`<tr><td class="mono">${fmt(r.t)}</td><td><span class="tag">${esc(r.label)}</span></td><td class="mono">${esc(r.actor)}</td><td>${esc(r.text)}</td></tr>`).join('')
+    :`<tr><td colspan="4" class="empty">لا يوجد سجلات مطابقة.</td></tr>`;
+}
+async function load(){
+  msg('جار التحميل من الخادم…');
+  DATA=[];
+  const results=await Promise.all(KINDS.map(async ([c,label])=>{
+    try{const rows=await rpc('tx_list',{p_collection:c,p_where:[],p_order:[],p_after:null,p_limit:300});
+      return (rows||[]).map(r=>({kind:c,label,t:when(r),actor:who(r),text:detail(r)}));
+    }catch(e){return [];}
+  }));
+  DATA=results.flat();
+  if(!DATA.length){msg('مفيش سجلات تدقيق متاحة على الحساب ده.','err');}
+  else msg('تم تحميل '+DATA.length+' سجل من '+KINDS.length+' مصدر. لو حقل الوقت مش موجود في السجل يظهر «—».');
+  render();
+}
+$('#kind').innerHTML='<option value="">كل الأنواع</option>'+KINDS.map(([c,l])=>`<option value="${c}">${l}</option>`).join('');
+$('#kind').onchange=render;$('#q').oninput=render;$('#reload').onclick=()=>load();
+(async()=>{
+  try{
+    const uid=jwt(await token()).sub;
+    const me=(await rpc('tx_get',{p_paths:['users/'+uid]}))['users/'+uid];
+    const role=me&&me.data&&me.data.role;
+    if(!me||me.data.status!=='active'||!['owner','director','manager'].includes(role)){
+      document.body.innerHTML='<div class="wrap"><p>هذه الصفحة للمالك أو المدير فقط.</p><p><a class="back" href="./index.html">← العودة</a></p></div>';return;
+    }
+    try{const us=await rpc('tx_list',{p_collection:'users',p_where:[],p_order:[],p_after:null,p_limit:500});
+      (us||[]).forEach(u=>{const d=u.data||{};USERS[u.id]=d.name||d.displayName||d.email||u.id});}catch(e){}
+    await load();
+  }catch(e){msg('تعذر التحميل: '+e.message,false)}
+})();
+</script></body></html>
