@@ -1,0 +1,109 @@
+<!doctype html><html lang="ar" dir="rtl"><head><script src="./sb-config.js"></script><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>أجمل الهدايا | تكاليف الشراء</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;font-family:Cairo,Tahoma,Arial,sans-serif;background:#060A13;color:#e8edf7;padding:14px;line-height:1.7}
+.wrap{max-width:900px;margin:0 auto}h1{font-size:1.25rem;margin:0 0 4px}p.sub{color:#9fb0cc;margin:0 0 12px;font-size:.9rem}
+a.back{color:#f0c05a;text-decoration:none;display:inline-block;padding:8px 0}
+.card{background:#0e1626;border:1px solid #22304a;border-radius:14px;padding:12px;margin:0 0 12px}
+#msg{position:sticky;top:6px;z-index:5;padding:10px 12px;border-radius:10px;margin:0 0 10px;display:none;font-size:.9rem}
+#msg.ok{display:block;background:#12391f}#msg.err{display:block;background:#4a1620}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #1d2a42;padding:9px 0}
+.row:last-child{border-bottom:0}
+.nm{flex:1 1 150px;min-width:0;font-size:.95rem;word-break:break-word}
+.nm small{display:block;color:#9fb0cc;font-size:.75rem}
+input[type=text],input[inputmode=decimal]{font:inherit;background:#0d1626;color:#fff;border:1px solid #2a3a58;border-radius:10px;padding:9px;min-height:44px}
+input[inputmode=decimal]{width:104px;flex:none}
+#q{width:100%}
+button{font:inherit;border-radius:10px;border:1px solid #35507a;background:#16233a;color:#e8edf7;padding:10px 14px;min-height:44px;cursor:pointer}
+button.pri{background:#f0c05a;border-color:#f0c05a;color:#20180a;font-weight:700}
+button:disabled{opacity:.5}
+.bar{position:sticky;bottom:0;background:#060A13;border-top:1px solid #22304a;padding:10px 0 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#list{padding-bottom:4px}
+.count{color:#f0c05a;font-weight:700}
+.empty{color:#9fb0cc;text-align:center;padding:18px 0}
+</style></head><body><div class="wrap">
+<p><a class="back" href="./integrated-units.html">← المنتجات والمخزون</a> · <a class="back" href="./index.html">لوحة التحكم</a></p>
+<h1>تكاليف الشراء الناقصة</h1><p class="sub">الأصناف اللي ملهاش تكلفة شراء مسجّلة. اكتب السعر (ج.م) جانب كل صنف واحفظ الكل مرة واحدة. الصفر والسالب مرفوضين.</p>
+<div id="msg" role="status"></div>
+<div class="card"><input id="q" type="text" placeholder="ابحث بالاسم أو الكود…" autocomplete="off" aria-label="بحث"></div>
+<div class="card"><div id="list">جارٍ التحميل…</div></div>
+<div class="bar"><span class="count" id="cnt"></span><button class="pri" id="saveAll" disabled>حفظ التكاليف المكتوبة</button></div>
+</div>
+<script>
+const C=window.__SB,KEY='sb-auth-session';
+const $=s=>document.querySelector(s);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
+function jwt(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch{return{}}}
+async function token(){
+  if(!S||!S.access_token){location.href='./index.html';throw new Error('no session')}
+  if(Date.now()/1e3>(jwt(S.access_token).exp||0)-60){
+    const r=await fetch(C.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:C.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.refresh_token})});
+    const j=await r.json();if(!r.ok||!j.access_token){location.href='./index.html';throw new Error('session expired')}
+    S=j;localStorage.setItem(KEY,JSON.stringify(j));
+  }
+  return S.access_token;
+}
+async function rpc(fn,body){
+  const r=await fetch(C.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:C.key,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const t=await r.text();let j;try{j=JSON.parse(t)}catch{j=t}
+  if(!r.ok)throw new Error((j&&j.message)||('http '+r.status));return j;
+}
+const msg=(t,ok=true)=>{const m=$('#msg');m.className=ok?'ok':'err';m.textContent=t;scrollTo(0,0)};
+let ME=null,ROWS=[],BUSY=false,Q='';
+async function load(){
+  const uid=jwt(await token()).sub;
+  const me=(await rpc('tx_get',{p_paths:['users/'+uid]}))['users/'+uid];
+  ME={uid,...(me&&me.data)};
+  if(!me||me.data.status!=='active'||!['owner','director'].includes(me.data.role)){
+    $('#list').innerHTML='<p class="empty">هذه الشاشة للمالك والمدير فقط.</p>';$('#saveAll').remove();return;
+  }
+  const prods=await rpc('tx_list',{p_collection:'products',p_where:[],p_order:[],p_after:null,p_limit:1000});
+  const ids=prods.map(p=>'product_private/'+p.id);
+  let priv={};
+  for(let i=0;i<ids.length;i+=50){Object.assign(priv,await rpc('tx_get',{p_paths:ids.slice(i,i+50)}))}
+  ROWS=prods.filter(p=>{const v=priv['product_private/'+p.id];return !(v&&v.data&&Number.isSafeInteger(v.data.unitCost)&&v.data.unitCost>0)})
+    .map(p=>({id:p.id,name:p.data.name||'',code:p.data.code||'',stock:p.data.stock,ver:(priv['product_private/'+p.id]||{}).version||0}));
+  render();
+}
+function render(){
+  const q=Q.trim().toLowerCase();
+  const rows=ROWS.filter(r=>!q||(r.name+' '+r.code).toLowerCase().includes(q));
+  $('#cnt').textContent=ROWS.length?('إجمالي بدون تكلفة: '+ROWS.length+(q?(' · ظاهر: '+rows.length):'')):'مفيش أصناف بدون تكلفة';
+  if(!ROWS.length){$('#list').innerHTML='<p class="empty">كل الأصناف ليها تكلفة شراء مسجّلة ✓</p>';$('#saveAll').disabled=true;return}
+  $('#list').innerHTML=rows.length?rows.map(r=>'<div class="row" data-pid="'+esc(r.id)+'"><div class="nm">'+esc(r.name)+'<small dir="ltr">'+esc(r.code||'—')+(r.stock!=null?(' · المخزون '+esc(r.stock)):'')+'</small></div><input inputmode="decimal" placeholder="سعر الشراء" aria-label="سعر شراء '+esc(r.name)+'" data-in="'+esc(r.id)+'"></div>').join(''):'<p class="empty">مفيش نتايج للبحث</p>';
+  document.querySelectorAll('[data-in]').forEach(el=>el.oninput=()=>{const v=el.value.trim();if(v!==''&&!(Number(v.replace(/,/g,''))>0)){el.style.borderColor='#e05555'}else{el.style.borderColor='#2a3a58'}$('#saveAll').disabled=!document.querySelectorAll('[data-in]').length||![...document.querySelectorAll('[data-in]')].some(x=>x.value.trim()!=='')});
+  $('#saveAll').disabled=![...document.querySelectorAll('[data-in]')].some(x=>x.value.trim()!=='');
+}
+$('#q').oninput=e=>{Q=e.target.value;render()};
+$('#saveAll').onclick=async()=>{
+  if(BUSY)return;
+  const inputs=[...document.querySelectorAll('[data-in]')].filter(x=>x.value.trim()!=='');
+  if(!inputs.length){msg('اكتب سعر شراء لصنف واحد على الأقل.',false);return}
+  const now={__ts:{seconds:Math.floor(Date.now()/1000),nanoseconds:0}};
+  const ops=[],expect={};const bad=[];
+  for(const el of inputs){
+    const raw=el.value.trim().replace(/,/g,'');
+    const num=Number(raw);
+    if(!isFinite(num)||num<=0){bad.push(el.closest('.row').querySelector('.nm').childNodes[0].textContent.trim());continue}
+    const pia=Math.round(num*100);
+    if(!(pia>0)){bad.push(el.closest('.row').querySelector('.nm').childNodes[0].textContent.trim());continue}
+    const row=ROWS.find(r=>r.id===el.dataset.in);if(!row)continue;
+    const op='cost_'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+    const p='product_private/'+row.id,a='product_private_audit/'+op;
+    const after={supplier:null,unitCost:pia,version:row.ver+1,actor:ME.uid,at:now,lastChange:op};
+    expect[p]=row.ver;
+    ops.push({op:'set',path:p,data:after},{op:'set',path:a,data:{product:row.id,actor:ME.uid,at:now,before:null,after}});
+  }
+  if(bad.length){msg('سعر غير صالح (لازم أكبر من صفر): '+bad.join('، '),false);return}
+  if(!ops.length){msg('مفيش أسعار صالحة للحفظ.',false);return}
+  BUSY=true;$('#saveAll').disabled=true;
+  try{
+    await rpc('tx_commit',{p_expect:expect,p_ops:ops});
+    msg('تم حفظ تكاليف '+inputs.length+' صنف.');
+    await load();
+  }catch(e){msg('تعذر الحفظ: '+(e.message||e),false)}
+  finally{BUSY=false;render()}
+};
+load().catch(e=>{$('#list').textContent='تعذر التحميل: '+(e.message||e)});
+</script></body></html>
