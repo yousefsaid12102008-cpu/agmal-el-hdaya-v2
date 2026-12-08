@@ -38,10 +38,10 @@ function On(e,t,n){globalThis.__apRole=()=>n.profile()?.role;let i=t.servicePaym
  const __can=!!__role&&['owner','director'].includes(__role);
  const __box=document.createElement('div');__box.id='e-cost-prompt';
  __box.style.cssText='box-sizing:border-box;margin:0 0 10px;padding:10px 12px;border:1px solid #f0c05a;border-radius:10px;background:rgba(240,192,90,0.08);color:#f0c05a;font-size:12.5px;line-height:1.8;white-space:normal';
- let __h='<b>\u26a0 '+__miss.length+' صنف في المسودة بدون تكلفة شراء</b><p style="margin:4px 0;opacity:.85">الربح هيطلع أعلى من الحقيقي لحد ما تتسجل التكلفة. سجّلها لو تعرفها، أو تخطَّ وكمل البيع عادي.</p>';
+ let __h='<b>\u26a0 '+__miss.length+' صنف في المسودة بدون تكلفة شراء</b><p style="margin:4px 0;opacity:.85">الربح هيطلع أعلى من الحقيقي لحد ما تتسجل التكلفة. سجّلها لو تعرفها، أو تخطَّ وكمل البيع عادي. <a href="./bulk-cost.html" style="color:#f0c05a;text-decoration:underline;white-space:nowrap">كل التكاليف الناقصة ←</a></p>';
  for(const z of __miss){const __nm=(l[z]&&l[z].name)||z;const __dv=__st.draft[z]||'';
   __h+='<div style="display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap"><span style="flex:1 1 110px">'+$(__nm)+'</span>'+
-   (__can?'<input data-cp="'+z+'" inputmode="decimal" placeholder="سعر الشراء ج.م" value="'+__dv+'" style="width:110px"> <button type="button" data-cps="'+z+'" style="padding:2px 10px">حفظ</button>':'<span style="opacity:.85">سجّلها من شاشة المنتجات</span>')+
+   (__can?'<input data-cp="'+z+'" inputmode="decimal" placeholder="سعر الشراء ج.م" value="'+__dv+'" style="width:110px"> <button type="button" data-cps="'+z+'" style="padding:2px 10px">حفظ</button>':'<a href="./bulk-cost.html" style="color:#f0c05a;text-decoration:underline">سجّلها من شاشة المنتجات</a>')+
    ' <button type="button" data-cpk="'+z+'" style="padding:2px 10px;background:transparent;color:#f0c05a;border:1px solid #f0c05a;border-radius:8px">تخطي</button></div>';
  }
  __box.innerHTML=__h;
