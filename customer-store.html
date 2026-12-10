@@ -47,9 +47,12 @@ async function tok(){if(sess&&Date.now()>sess.exp){try{save(await auth('token?gr
 async function rpc(fn,b){const r=await fetch(S.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:S.key,Authorization:'Bearer '+await tok(),'Content-Type':'application/json'},body:JSON.stringify(b||{})});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.message||r.statusText);throw e}return j}
 function toast(m){const e=$('toast');e.textContent=m;e.style.display='block';setTimeout(()=>e.style.display='none',3500)}
 function txt(){document.documentElement.lang=L;document.documentElement.dir=L=='ar'?'rtl':'ltr';$('lang').textContent=L=='ar'?'EN':'عربي';$('em').placeholder=t('email');$('pw').placeholder=t('pass');$('go').textContent=t('login');$('q').placeholder=t('search');$('fabt').textContent=t('cart');$('out').textContent=t('out');}
-function draw(){const cs=[{id:'',name:t('all')},...cat.categories];$('chips').innerHTML=cs.map(c=>`<button class="chip${c.id===cur?' on':''}" data-c="${esc(c.id)}">${esc(c.name)}</button>`).join('');
-const list=cat.products.filter(p=>(!cur||p.category===cur)&&(!term||((p.name||'')+' '+(p.code||'')).toLowerCase().includes(term)));
-$('ttl').textContent=cur?(cat.categories.find(c=>c.id===cur)||{}).name:t('allp');$('cnt').textContent=list.length+' '+t('n');
+function draw(){const catName=p=>p.category?((cat.categories.find(c=>c.id===p.category)||{}).name||String(p.category)):'';
+const cc={};cat.products.forEach(p=>{const n=catName(p);if(n)cc[n]=(cc[n]||0)+1});
+const names=[...new Set(cat.categories.map(c=>c.name).filter(n=>cc[n]))];
+const cs=[{id:'',name:t('all')},...names.map(n=>({id:n,name:n}))];$('chips').innerHTML=cs.map(c=>`<button class="chip${c.id===cur?' on':''}" data-c="${esc(c.id)}">${esc(c.name)}</button>`).join('');
+const list=cat.products.filter(p=>(!cur||catName(p)===cur)&&(!term||((p.name||'')+' '+(p.code||'')).toLowerCase().includes(term)));
+$('ttl').textContent=cur||t('allp');$('cnt').textContent=list.length+' '+t('n');
 $('grid').innerHTML=list.map(p=>`<div class="card"><div class="img">${p.image?`<img loading="lazy" src="${esc(p.image)}" alt="">`:esc(t('img'))}</div><h3>${esc(p.name)}</h3><div class="code">${esc(p.code)}</div><div class="price">${p.offer&&p.offer<p.price?`<s>${money(p.price)}</s> ${money(p.offer)}`:money(p.price)}</div><div class="row"><div class="q"><b data-m="${esc(p.id)}">-</b><span id="q${esc(p.id)}">${cart[p.id]||1}</span><b data-p="${esc(p.id)}">+</b></div><button class="btn" data-a="${esc(p.id)}">${t('add')}</button></div></div>`).join('');
 const n=Object.values(cart).reduce((a,b)=>a+b,0);$('fabn').textContent=n}
 function sheet(h){$('sheet').innerHTML=h;$('panel').classList.add('on')}
