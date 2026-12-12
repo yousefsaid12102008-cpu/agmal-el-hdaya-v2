@@ -68,7 +68,7 @@ if(d.a){cart[d.a]=(cart[d.a]||0)+(parseInt($('q'+d.a).textContent)||1);$('q'+d.a
 if(d.x!==undefined)$('panel').classList.remove('on');if(d.o!==undefined)mine().catch(x=>toast(x.message));
 if(e.target.id==='fab'||e.target.closest&&e.target.closest('#fab'))cartView();
 if(e.target.id==='panel')$('panel').classList.remove('on');
-if(e.target.id==='send'){const b=e.target;b.disabled=true;try{const r=await rpc('catalog_order_create',{p_lines:Object.entries(cart).map(([product,quantity])=>({product,quantity})),p_name:$('cn').value,p_phone:$('cp').value,p_note:$('cx').value});cart={};draw();$('panel').classList.remove('on');toast(t('sent')+' '+r.number.slice(0,12))}catch(x){$('cerr').textContent=x.message;b.disabled=false}}});
+if(e.target.id==='send'){const b=e.target;const nm=$('cn').value.trim(),ph=$('cp').value.trim();if(!nm){$('cerr').textContent=L=='en'?'Write your name first':'اكتب اسمك الأول';return}if(!ph){$('cerr').textContent=L=='en'?'Write your phone number so the shop can reach you':'اكتب رقم هاتفك عشان المكتبة تكلمك';return}if(!/^[0-9+][0-9 ]{6,19}$/.test(ph)){$('cerr').textContent=L=='en'?'Phone number looks wrong':'رقم الهاتف شكله غلط';return}$('cerr').textContent='';b.disabled=true;try{const r=await rpc('catalog_order_create',{p_lines:Object.entries(cart).map(([product,quantity])=>({product,quantity})),p_name:nm,p_phone:ph,p_note:$('cx').value});cart={};draw();$('panel').classList.remove('on');toast(t('sent')+' '+r.number.slice(0,12))}catch(x){$('cerr').textContent=x.message;b.disabled=false}}});
 $('q').oninput=e=>{term=e.target.value.trim().toLowerCase();draw()};
 $('lang').onclick=()=>{L=L=='ar'?'en':'ar';localStorage.cs_lang=L;txt();if(sess)draw()};
 $('out').onclick=()=>{localStorage.removeItem('cs_sess');location.reload()};
