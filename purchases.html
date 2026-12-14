@@ -8,7 +8,7 @@ button,select{font:inherit;border-radius:10px;border:1px solid #35507a;backgroun
 .tag{display:inline-block;border-radius:20px;padding:1px 10px;font-size:.85rem;background:#1b2a45}.ok{background:#12391f}.warn{background:#3d2e0b}
 #msg{position:sticky;top:8px;z-index:5;padding:10px 14px;border-radius:10px;margin:0 0 12px;display:none}#msg.ok{display:block;background:#12391f}#msg.err{display:block;background:#4a1620}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}small{color:#9fb0cc}
-@media(max-width:640px){body{padding:10px;font-size:16px}h1{font-size:1.2rem}button,select,input{min-height:44px;font-size:16px}.row>*{flex:1 1 100%}.card{padding:12px}table{font-size:.9rem}th,td{padding:6px 5px}a.back{display:inline-block;padding:10px 0}}@media(max-width:640px){table,tbody,tr{display:block;width:100%}tr:has(th){display:none}tr{border:1px solid #22304a;border-radius:10px;margin:0 0 10px;padding:4px 8px}td{display:flex;justify-content:space-between;gap:10px;border:0;padding:5px 2px}td::before{content:attr(data-label);color:#9fb0cc;flex:none}}</style></head><body><div class="wrap"><p><a class="back" href="./index.html">← العودة للوحة التحكم</a></p><div id="msg" role="status"></div><h1>الموردون والمشتريات</h1><p class="sub">سجّل فواتير الشراء من الموردين وما دفعته وما تبقى عليك. المدفوع يُخصم من الخزينة التي تختارها. لا يغيّر المخزون.</p><div class="card"><form id="f" onsubmit="return false"><div class="row"><input id="sup" placeholder="اسم المورد" style="font:inherit;padding:7px;border-radius:10px;background:#16233a;color:#fff;border:1px solid #35507a"><input id="amt" type="number" step="0.01" min="0" placeholder="الإجمالي" style="font:inherit;padding:7px;border-radius:10px;background:#16233a;color:#fff;border:1px solid #35507a"><input id="paid" type="number" step="0.01" min="0" placeholder="المدفوع" style="font:inherit;padding:7px;border-radius:10px;background:#16233a;color:#fff;border:1px solid #35507a"><input id="note" placeholder="ملاحظة" style="font:inherit;padding:7px;border-radius:10px;background:#16233a;color:#fff;border:1px solid #35507a"><select id="acc"><option value="">من أي خزينة؟</option></select><button class="pri" id="add">حفظ الفاتورة</button></div></form></div><div class="card"><h2>بنود المخزون (اختياري)</h2><p class="sub">لو الفاتورة فيها أصناف، سجّلها هنا عشان تدخل المخزون مرة واحدة بس مع الفاتورة. لو سجلتها يدوي كمان في صفحة المخزون، اختار «بدون إضافة للمخزون» هنا.</p><div class="row"><select id="prod" style="font:inherit;padding:7px;border-radius:10px;background:#16233a;color:#fff;border:1px solid #35507a"><option value="">اختار صنف</option></select><input id="qty" type="number" min="1" step="1" inputmode="numeric" placeholder="الكمية" style="font:inherit;padding:7px;border-radius:10px;background:#16233a;color:#fff;border:1px solid #35507a"><button type="button" id="addline">+ إضافة بند</button><label class="row" style="gap:6px"><input type="checkbox" id="applyStock" checked style="width:auto;min-height:auto"> <span>أضف البنود دي للمخزون عند الحفظ</span></label></div><div id="linelist" class="sub">مفيش بنود.</div></div><div class="card"><h2>السجل — الإجمالي: <span id="tot">—</span></h2><table id="tb"></table></div></div>
+@media(max-width:640px){body{padding:10px;font-size:16px}h1{font-size:1.2rem}button,select,input{min-height:44px;font-size:16px}.row>*{flex:1 1 100%}.card{padding:12px}table{font-size:.9rem}th,td{padding:6px 5px}a.back{display:inline-block;padding:10px 0}}@media(max-width:640px){table,tbody,tr{display:block;width:100%}tr:has(th){display:none}tr{border:1px solid #22304a;border-radius:10px;margin:0 0 10px;padding:4px 8px}td{display:flex;justify-content:space-between;gap:10px;border:0;padding:5px 2px}td::before{content:attr(data-label);color:#9fb0cc;flex:none}}</style></head><body><div class="wrap"><p><a class="back" href="./index.html">← العودة للوحة التحكم</a></p><div id="msg" role="status"></div><h1>الموردون والمشتريات</h1><p class="sub">سجّل فواتير الشراء من الموردين وما دفعته وما تبقى عليك. المدفوع يُخصم من الخزينة التي تختارها. لا يغيّر المخزون.</p><div class="card"><form id="f" onsubmit="return false"><div class="row"><input id="sup" placeholder="اسم المورد" style="font:inherit;padding:7px;border-radius:10px;background:#16233a;color:#fff;border:1px solid #35507a"><input id="amt" type="number" step="0.01" min="0" placeholder="الإجمالي" style="font:inherit;padding:7px;border-radius:10px;background:#16233a;color:#fff;border:1px solid #35507a"><input id="paid" type="number" step="0.01" min="0" placeholder="المدفوع" style="font:inherit;padding:7px;border-radius:10px;background:#16233a;color:#fff;border:1px solid #35507a"><input id="note" placeholder="ملاحظة" style="font:inherit;padding:7px;border-radius:10px;background:#16233a;color:#fff;border:1px solid #35507a"><select id="acc"><option value="">من أي خزينة؟</option></select><button class="pri" id="add">حفظ الفاتورة</button></div></form></div><div class="card"><h2>بنود المخزون (اختياري)</h2><p class="sub">لو الفاتورة فيها أصناف، سجّلها هنا عشان تدخل المخزون مرة واحدة بس مع الفاتورة. لو سجلتها يدوي كمان في صفحة المخزون، اختار «بدون إضافة للمخزون» هنا.</p><div class="row"><select id="prod" style="font:inherit;padding:7px;border-radius:10px;background:#16233a;color:#fff;border:1px solid #35507a"><option value="">اختار صنف</option></select><input id="qty" type="number" min="1" step="1" inputmode="numeric" placeholder="الكمية" style="font:inherit;padding:7px;border-radius:10px;background:#16233a;color:#fff;border:1px solid #35507a"><button type="button" id="addline">+ إضافة بند</button><label class="row" style="gap:6px"><input type="checkbox" id="applyStock" checked style="width:auto;min-height:auto"> <span>أضف البنود دي للمخزون عند الحفظ</span></label></div><div id="linelist" class="sub">مفيش بنود.</div></div><div class="card"><h2>رصيد الموردين المستحق</h2><p class="sub">المستحق = إجمالي فواتير الشراء − المدفوع − مرتجعات المشتريات. محسوب من السجلات، ومش بيمس أي خزينة.</p><table id="supbal"></table></div><div class="card" id="paycard" style="display:none"><h2>سداد لمورد</h2><div id="paybody"></div><div id="paymsg" class="sub"></div></div><div class="card" id="retcard" style="display:none"><h2>مرتجع مشتريات</h2><div id="retbody"></div><div id="retmsg" class="sub"></div></div><div class="card"><h2>السجل — الإجمالي: <span id="tot">—</span></h2><table id="tb"></table></div></div>
 <script>
 const C=window.__SB,KEY='sb-auth-session';
 const $=s=>document.querySelector(s);
@@ -45,9 +45,89 @@ const uuid=()=>crypto.randomUUID().replace(/-/g,'');
 const COLL='phase4_purchases';
 let ACC=[];async function accs(){ACC=(await all('phase3_accounts')).filter(r=>r.data.active!==false);$('#acc').innerHTML='<option value="">من أي خزينة؟</option>'+ACC.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.data.name)+(r.data.description?' - '+esc(r.data.description):'')+' ('+money(r.data.balance)+')</option>').join('')}
 async function load(){await accs();const rows=(await all(COLL)).sort((a,b)=>tsOf(b.data)-tsOf(a.data));
- $('#tb').innerHTML='<tr><th>التاريخ</th><th>المورد</th><th>ملاحظة</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي للمورد</th><th>الخزينة</th></tr>'+rows.map(r=>{const d=r.data;return '<tr><td>'+new Date(tsOf(d)).toLocaleString('ar-EG')+'</td><td>'+esc(d.supplier)+'</td><td>'+esc(d.note)+'</td><td>'+money(d.amount)+'</td><td>'+money(d.paid)+'</td><td>'+money((d.amount||0)-(d.paid||0))+'</td><td>'+esc((ACC.find(a=>a.id===d.account)||{data:{}}).data.name||'—')+'</td></tr>'}).join('');
- $('#tot').textContent=money(rows.reduce((s,r)=>s+(Number(r.data.amount)||0),0))}
+ $('#tb').innerHTML='<tr><th>التاريخ</th><th>المورد</th><th>ملاحظة</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي للمورد</th><th>الخزينة</th><th>مرتجع</th></tr>'+rows.map(r=>{const d=r.data;return '<tr><td>'+new Date(tsOf(d)).toLocaleString('ar-EG')+'</td><td>'+esc(d.supplier)+'</td><td>'+esc(d.note)+'</td><td>'+money(d.amount)+'</td><td>'+money(d.paid)+'</td><td>'+money((d.amount||0)-(d.paid||0))+'</td><td>'+esc((ACC.find(a=>a.id===d.account)||{data:{}}).data.name||'—')+'</td><td>'+(d.lines&&d.lines.length?'<button type="button" data-ret="'+esc(r.id)+'">مرتجع</button>':'—')+'</td></tr>'}).join('');
+ $('#tot').textContent=money(rows.reduce((s,r)=>s+(Number(r.data.amount)||0),0));
+ ROWS=rows; await drawSup(rows);
+ $('#tb').querySelectorAll('[data-ret]').forEach(b=>b.onclick=()=>openRet(b.dataset.ret));
+ $('#supbal').querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>openPay(b.dataset.pay))}
 const WH='wh-main';
+let ROWS=[],SETT=[];
+const retQtyOf=(pid)=>{const m={};for(const s of SETT){const d=s.data||{};if(d.purchaseId!==pid||d.kind!=='return')continue;const k=(d.lineIndex||0);m[k]=(m[k]||0)+Number(d.baseQuantity||0)}return m};
+async function loadSett(){SETT=await all('phase4_supplier_settlements')}
+async function drawSup(rows){
+ const by={};
+ for(const r of rows){const d=r.data||{};const k=String(d.supplier||'بدون مورد').trim()||'بدون مورد';const o=by[k]=by[k]||{amt:0,paid:0,ret:0,pay:0,n:0};o.amt+=Number(d.amount)||0;o.paid+=Number(d.paid)||0;o.n++}
+ for(const s of SETT){const d=s.data||{};if(d.kind!=='return')continue;const k=String(d.supplier||'بدون مورد').trim()||'بدون مورد';const o=by[k]=by[k]||{amt:0,paid:0,ret:0,pay:0,n:0};o.ret+=Number(d.refund)||0}
+ for(const s of SETT){const d=s.data||{};if(d.kind!=='payment')continue;const k=String(d.supplier||'بدون مورد').trim()||'بدون مورد';const o=by[k]=by[k]||{amt:0,paid:0,ret:0,pay:0,n:0};o.pay+=Number(d.amount)||0}
+ const dueOf=o=>o.amt-o.paid-o.ret-o.pay;
+ const keys=Object.keys(by).sort((a,b)=>dueOf(by[b])-dueOf(by[a]));
+ $('#supbal').innerHTML='<tr><th>المورد</th><th>الفواتير</th><th>الإجمالي</th><th>المدفوع</th><th>المرتجعات</th><th>سداد لاحق</th><th>المستحق</th><th>سداد</th></tr>'+(keys.map(k=>{const o=by[k];return '<tr><td>'+esc(k)+'</td><td>'+o.n+'</td><td>'+money(o.amt)+'</td><td>'+money(o.paid)+'</td><td>'+money(o.ret)+'</td><td>'+money(o.pay)+'</td><td><strong>'+money(dueOf(o))+'</strong></td><td>'+(dueOf(o)>0?'<button type="button" data-pay="'+esc(k)+'">سداد</button>':'—')+'</td></tr>'}).join('')||'<tr><td colspan="8">مفيش مشتريات مسجلة.</td></tr>');
+}
+function openPay(sup){
+ const card=$('#paycard'), body=$('#paybody'); $('#paymsg').textContent=''; $('#paymsg').style.color='';
+ let due=0; for(const r of ROWS){const d=r.data||{};if((String(d.supplier||'بدون مورد').trim()||'بدون مورد')===sup)due+=(Number(d.amount)||0)-(Number(d.paid)||0)}
+ for(const s of SETT){const d=s.data||{};const k=String(d.supplier||'بدون مورد').trim()||'بدون مورد';if(k!==sup)continue;if(d.kind==='return')due-=Number(d.refund)||0;if(d.kind==='payment')due-=Number(d.amount)||0}
+ if(!(due>0)){msg('مفيش مستحق على المورد ده.',false);return}
+ card.style.display='block';
+ body.innerHTML='<p class="sub">'+esc(sup)+' · المستحق الحالي '+money(due)+'</p>'
+  +'<div class="row"><input id="pamt" type="number" min="0" step="0.01" placeholder="المبلغ" style="font:inherit;padding:7px;border-radius:10px;background:#16233a;color:#fff;border:1px solid #35507a">'
+  +'<select id="pacc" style="font:inherit;padding:7px;border-radius:10px;background:#16233a;color:#fff;border:1px solid #35507a"><option value="">من أي خزينة؟</option>'+ACC.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.data.name)+' ('+money(a.data.balance)+')</option>').join('')+'</select>'
+  +'<button class="pri" id="pgo">تسجيل السداد</button><button type="button" id="pcancel">إلغاء</button></div>';
+ $('#pcancel').onclick=()=>{card.style.display='none'};
+ $('#pgo').onclick=async()=>{ if(window.__pz)return; window.__pz=1; try{
+   const amt=Math.round((parseFloat($('#pamt').value)||0)*100), aid=$('#pacc').value;
+   if(!(amt>0))throw new Error('اكتب مبلغ صحيح');
+   if(amt>due)throw new Error('المبلغ أكبر من المستحق ('+money(due)+')');
+   if(!aid)throw new Error('اختار الخزينة');
+   const ap='phase3_accounts/'+aid; const g=(await rpc('tx_get',{p_paths:[ap]}))[ap];
+   if(!g)throw new Error('الخزينة غير موجودة');
+   if((Number(g.data.balance)||0)<amt)throw new Error('رصيد الخزينة أقل من المبلغ');
+   const sid=uuid(), ts=Date.now();
+   const rec={kind:'payment',supplier:sup,amount:amt,account:aid,at:{__ts:{seconds:Math.floor(ts/1000),nanoseconds:(ts%1000)*1e6}},actor:ME.uid};
+   const exp={['phase4_supplier_settlements/'+sid]:0,[ap]:g.version};
+   const ops=[{op:'set',path:'phase4_supplier_settlements/'+sid,data:rec},{op:'update',path:ap,data:{balance:(Number(g.data.balance)||0)-amt,lastExpense:sid}}];
+   await rpc('tx_commit',{p_expect:exp,p_ops:ops});
+   msg('تم تسجيل سداد '+money(amt)+' للمورد '+sup+'.'); card.style.display='none'; await loadSett(); await load();
+ }catch(e){$('#paymsg').textContent='تعذر: '+(e.message||e); $('#paymsg').style.color='#ff8a8a'}finally{window.__pz=0} };
+}
+function openRet(pid){
+ const row=ROWS.find(r=>r.id===pid); if(!row){msg('الفاتورة مش موجودة.',false);return}
+ const d=row.data||{}, lines=d.lines||[];
+ if(!lines.length){msg('الفاتورة دي متسجلش عليها بنود مخزون، فمينفعش يتعمل عليها مرتجع مخزون.',false);return}
+ const done=retQtyOf(pid);
+ const card=$('#retcard'), body=$('#retbody'); card.style.display='block'; $('#retmsg').textContent=''; $('#retmsg').style.color='';
+ const totQty=lines.reduce((a,x)=>a+Number(x.qty||0),0);
+ body.innerHTML='<p class="sub">'+esc(d.supplier||'')+' · '+money(d.amount)+'</p>'
+  +lines.map((l,i)=>{const left=Number(l.qty||0)-(done[i]||0);const nm=(PRODS.find(p=>p.id===l.product)||{data:{}}).data.name||l.product;const unit=totQty>0?Math.round((Number(d.amount)||0)/totQty):0;
+   return '<div class="row"><span>'+esc(nm)+' — المتاح للإرجاع: '+left+'</span>'
+    +'<input type="number" min="0" max="'+left+'" step="1" id="rq'+i+'" placeholder="الكمية" style="font:inherit;padding:7px;border-radius:10px;background:#16233a;color:#fff;border:1px solid #35507a" '+(left<=0?'disabled':'')+'>'
+    +'<input type="number" min="0" step="0.01" id="rr'+i+'" placeholder="قيمة الاسترداد" style="font:inherit;padding:7px;border-radius:10px;background:#16233a;color:#fff;border:1px solid #35507a" '+(left<=0?'disabled':'')+'>'
+    +'<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rs'+i+'" '+(left<=0?'':'checked')+' style="width:auto;min-height:auto"> أرجّع للمخزون</label>'
+    +'<small>سعر الوحدة التقديري '+money(unit)+'</small></div>'}).join('')
+  +'<div class="row"><button class="pri" id="rgo2">تسجيل المرتجع</button><button type="button" id="rcancel">إلغاء</button></div>';
+ $('#rcancel').onclick=()=>{card.style.display='none'};
+ $('#rgo2').onclick=async()=>{ if(window.__rz)return; window.__rz=1; try{
+  const ops=[],exp={},ts=Date.now();let any=false;
+  for(let i=0;i<lines.length;i++){const q=Math.floor(Number($('#rq'+i).value||0));if(!(q>0))continue;any=true;
+   const left=Number(lines[i].qty||0)-(done[i]||0); if(q>left)throw new Error('الكمية أكبر من المتاح للإرجاع في البند '+(i+1));
+   const refund=Math.round((parseFloat($('#rr'+i).value)||0)*100); if(refund<0)throw new Error('قيمة الاسترداد غلط');
+   const sid=uuid(); const sp='stock/'+lines[i].product+'~'+WH;
+   const rec={kind:'return',purchaseId:pid,lineIndex:i,product:lines[i].product,baseQuantity:q,refund:refund,supplier:d.supplier||'',warehouse:WH,restock:$('#rs'+i).checked,at:{__ts:{seconds:Math.floor(ts/1000),nanoseconds:(ts%1000)*1e6}},actor:ME.uid};
+   exp['phase4_supplier_settlements/'+sid]=0; ops.push({op:'set',path:'phase4_supplier_settlements/'+sid,data:rec});
+   if(rec.restock){
+    const g=(await rpc('tx_get',{p_paths:[sp]}))[sp]; const have=g?Number(g.data.qty)||0:0;
+    if(q>have)throw new Error('رصيد المخزون أقل من الكمية المرتجعة — راجع الجرد الأول');
+    const mid='purchase_return_'+sid;
+    exp['movements/'+mid]=0; ops.push({op:'set',path:'movements/'+mid,data:{kind:'purchase_return',purchaseId:pid,supplier:d.supplier||'',line:{product:lines[i].product,warehouse:WH,baseQty:q,qty:q},actor:ME.uid,at:rec.at}});
+    exp[sp]=g?g.version:0; ops.push({op:'update',path:sp,data:{qty:have-q,lastMovement:mid}});
+   }
+  }
+  if(!any)throw new Error('اكتب كمية في بند واحد على الأقل');
+  await rpc('tx_commit',{p_expect:exp,p_ops:ops});
+  msg('تم تسجيل المرتجع.'); card.style.display='none'; await loadSett(); await load();
+ }catch(e){$('#retmsg').textContent='تعذر: '+(e.message||e); $('#retmsg').style.color='#ff8a8a'}finally{window.__rz=0} };
+}
+
 let LINES=[],PRODS=[];
 async function loadProds(){PRODS=(await all('products')).filter(r=>r.data.active!==false);
  $('#prod').innerHTML='<option value="">اختار صنف</option>'+PRODS.slice().sort((a,b)=>String(a.data.name||'').localeCompare(String(b.data.name||''))).map(r=>'<option value="'+esc(r.id)+'">'+esc((r.data.name||r.id))+(r.data.code?' · '+esc(r.data.code):'')+'</option>').join('')}
@@ -75,6 +155,6 @@ $('#add').onclick=async()=>{if(window.__bz)return;window.__bz=1;try{const amt=Ma
  }
  await rpc('tx_commit',{p_expect:exp,p_ops:ops});
  msg('تم الحفظ وخصم '+money(ded)+' من الخزينة.'+(applyFlag?' وتمت إضافة '+LINES.reduce((a,l)=>a+l.qty,0)+' قطعة للمخزون.':''));LINES=[];drawLines();$('#f').reset();await load()}catch(e){msg(String(e.message||e),false)}finally{window.__bz=0}};
-(async()=>{try{await who(['owner','director']);await loadProds();await load()}catch(e){if(String(e.message)!=='forbidden')msg('تعذر التحميل: '+(e.message||e),false)}})();
+(async()=>{try{await who(['owner','director']);await loadProds();await loadSett();await load()}catch(e){if(String(e.message)!=='forbidden')msg('تعذر التحميل: '+(e.message||e),false)}})();
 
 </script><script>(function(){const f=()=>document.querySelectorAll('table').forEach(t=>{const h=[...t.querySelectorAll('tr')].find(r=>r.querySelector('th'));if(!h)return;const L=[...h.querySelectorAll('th')].map(x=>x.innerText);t.querySelectorAll('tr').forEach(r=>[...r.querySelectorAll('td')].forEach((d,i)=>{if(L[i]&&d.getAttribute('data-label')!==L[i])d.setAttribute('data-label',L[i])}))});new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});f()})()</script></body></html>
