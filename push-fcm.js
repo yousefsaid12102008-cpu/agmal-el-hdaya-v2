@@ -46,12 +46,23 @@ var n=0,iv=setInterval(function(){reg();if(++n>=12)clearInterval(iv)},30000);
 async function announce(op,path){
   try{
     var d=(op&&op.data)||{},isOrder=String(path).indexOf('phase3_orders/')===0;
-    var me=uid(),ids=(await staff()).filter(function(x){return x!==me});
-    if(!ids.length)return null;
+    var me=uid(),ids=[];
+    try{ids=(await staff()).filter(function(x){return x!==me})}catch(e){ids=[]}
     var total=Number(d.total||0),due=Number(d.due||0),num=String(d.number||d.seq||'').slice(0,24);
     var title=isOrder?'طلب جديد من المتجر':'فاتورة جديدة';
     var body=(num?num+' · ':'')+egp(total)+' ج.م'+(due>0?' · آجل':'');
-    return await send(title,body,ids);
+    var out=null;
+    if(ids.length)out=await send(title,body,ids);
+    /* staff sale path: send-push-fcm is owner-only, so a cashier/director sale uses notify-sale.
+       The server builds the message from the stored sale, so no free text leaves this client. */
+    if(!out&&!isOrder){
+      var sid=String(path).split('/')[1];
+      try{
+        var r2=await fetch(C.url+'/functions/v1/notify-sale',{method:'POST',headers:{apikey:C.key,Authorization:'Bearer '+tk(),'Content-Type':'application/json'},body:JSON.stringify({sale_id:sid})});
+        out=r2.ok?(await r2.json().catch(function(){return null})):null;
+      }catch(e){}
+    }
+    return out;
   }catch(e){return null}
 }
 var _f=window.fetch;
