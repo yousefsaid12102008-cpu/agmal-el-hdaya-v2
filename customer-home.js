@@ -15,6 +15,8 @@
   }
   function egp(v){return (Number(v||0)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function okPhone(p){p=String(p==null?'':p).trim();return p.length>=7&&p.length<=20&&/^\+?[0-9][0-9 -]*[0-9]$/.test(p)}
+  function friendlyErr(e){var m=String((e&&e.message)||e||'');if(/bad-phone/.test(m))return 'رقم الهاتف مطلوب أو غير صحيح — اكتبه زي 01012345678';if(/bad-lines|bad-product|bad-quantity/.test(m))return 'الأصناف المختارة مش متاحة دلوقتي، جرّب تاني';if(/inactive-account/.test(m))return 'حسابك محتاج تفعيل من المكتبة الأول';return m}
   function dt(o){var t=o&&o.__ts?o.__ts.seconds*1000:(typeof o==='number'?o:Date.parse(o)||0);return t?new Date(t).toLocaleDateString('ar-EG'):''}
   var css = document.createElement('style');
   css.textContent = [
@@ -146,12 +148,16 @@
       var btn = this, m = store.querySelector('#ch-m');
       var lines = Object.keys(cart).filter(function(k){return cart[k]>0}).map(function(k){return {product:k, quantity:cart[k]}});
       if (!lines.length) { m.className='ch-msg err'; m.textContent='اختار صنف الأول.'; return }
+      var nm2=((store.querySelector('#ch-name')||{}).value||'').trim()||String(me.name||'').trim();
+      var ph2=((store.querySelector('#ch-phone')||{}).value||'').trim()||((me.phone&&String(me.phone).trim()!=='unknown')?String(me.phone).trim():'');
+      if(!nm2){ m.className='ch-msg err'; m.textContent='اكتب الاسم الأول.'; return }
+      if(!okPhone(ph2)){ m.className='ch-msg err'; m.textContent='اكتب رقم هاتف صحيح (مثال 01012345678).'; try{(store.querySelector('#ch-phone')||{}).focus()}catch(e){} return }
       btn.disabled = true; m.className='ch-msg'; m.textContent='جارٍ الإرسال…';
       try {
-        var r = await rpc('catalog_order_create', {p_lines:lines, p_name:store.querySelector('#ch-name').value, p_phone:store.querySelector('#ch-phone').value, p_note:store.querySelector('#ch-note').value});
+        var r = await rpc('catalog_order_create', {p_lines:lines, p_name:nm2, p_phone:ph2, p_note:store.querySelector('#ch-note').value});
         m.className='ch-msg'; m.textContent = 'تم إرسال الطلب، هيتراجع قريبًا · ' + String(r.number||'').slice(0,14);
         cart = {}; draw();
-      } catch(e) { m.className='ch-msg err'; m.textContent = 'تعذر الإرسال: ' + (e.message||e); btn.disabled = false }
+      } catch(e) { m.className='ch-msg err'; m.textContent = 'تعذر الإرسال: ' + friendlyErr(e); btn.disabled = false }
     };
     draw();
 
@@ -159,7 +165,7 @@
     var byCode = function(c){ return prods.filter(function(p){ return String(p.code||'').toUpperCase()===c })[0] };
     var P = function(re){ return prods.filter(function(p){ return re.test(String(p.name)) })[0] };
     var svc = {a4s:byCode('PRNA4S')||P(/A4[^]*وش واحد/), a4d:byCode('PRNA4D')||P(/A4[^]*وش وضهر/), a5s:byCode('PRNA5S')||P(/A5[^]*وش واحد/), a5d:byCode('PRNA5D')||P(/A5[^]*وش وضهر/)};
-    var pr = el('<div class="ch-sec"><h2>طلب طباعة</h2>'+
+    var pr = el('<div class="ch-sec"><h2>طلب طباعة</h2>'+'<input class="ch-in" id="ch-pname" placeholder="الاسم">'+'<input class="ch-in" id="ch-pphone" placeholder="رقم الهاتف" inputmode="tel">'+
       '<select class="ch-in" id="ch-size"><option value="A4">A4</option><option value="A5">A5</option></select>'+
       '<select class="ch-in" id="ch-mode"><option value="s">وش واحد (1.00 ج للورقة)</option><option value="d">وش وضهر (1.50 ج للورقة، وآخر ورقة فردية تتحسب وش)</option></select>'+
       '<input class="ch-in" id="ch-pages" placeholder="عدد الصفحات" inputmode="numeric">'+
@@ -170,6 +176,7 @@
       '<div class="ch-msg" id="ch-pm"></div></div>');
     box.appendChild(pr);
     var q2 = function(id){ return pr.querySelector(id) };
+    try{ q2('#ch-pname').value = (me.name||''); q2('#ch-pphone').value = (me.phone&&String(me.phone).trim()!=='unknown')?String(me.phone).trim():''; }catch(e){}
     function priceOf(size, mode, pages){
       var one = 100, dbl = 150;
       if (mode === 's') return pages * one;
@@ -205,10 +212,14 @@
         }
         window.__lastLines = JSON.parse(JSON.stringify(lines)); b2.disabled = true; m2.className='ch-msg'; m2.textContent='جارٍ الإرسال…';
         var note = 'طلب طباعة · '+size+' · '+(mode==='d'?'وش وضهر':'وش واحد')+' · '+pages+' صفحة · '+q2('#ch-paper').value + (q2('#ch-pnote').value?' · '+q2('#ch-pnote').value:'');
+        var nm=(q2('#ch-pname').value||'').trim()||String(me.name||'').trim()||((store.querySelector('#ch-name')||{}).value||'').trim();
+        var ph=(q2('#ch-pphone').value||'').trim()||((me.phone&&String(me.phone).trim()!=='unknown')?String(me.phone).trim():'')||((store.querySelector('#ch-phone')||{}).value||'').trim();
+        if(!nm){ m2.className='ch-msg err'; m2.textContent='اكتب الاسم الأول.'; b2.disabled=false; return }
+        if(!okPhone(ph)){ m2.className='ch-msg err'; m2.textContent='اكتب رقم هاتف صحيح (مثال 01012345678).'; try{q2('#ch-pphone').focus()}catch(e){} b2.disabled=false; return }
         try {
-          var r2 = await rpc('catalog_order_create', {p_lines:lines, p_name:store.querySelector('#ch-name').value, p_phone:store.querySelector('#ch-phone').value, p_note:note});
+          var r2 = await rpc('catalog_order_create', {p_lines:lines, p_name:nm, p_phone:ph, p_note:note});
           m2.className='ch-msg'; m2.textContent = 'تم إرسال طلب الطباعة · ' + String(r2.number||'').slice(0,14) + ' · ' + egp(priceOf(size,mode,pages)) + ' ج.م';
-        } catch(e) { m2.className='ch-msg err'; m2.textContent = 'تعذر الإرسال: ' + (e.message||e); b2.disabled = false }
+        } catch(e) { m2.className='ch-msg err'; m2.textContent = 'تعذر الإرسال: ' + friendlyErr(e); b2.disabled = false }
       };
     }
   }
