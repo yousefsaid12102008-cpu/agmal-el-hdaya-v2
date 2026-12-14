@@ -8,7 +8,7 @@ button,select{font:inherit;border-radius:10px;border:1px solid #35507a;backgroun
 .tag{display:inline-block;border-radius:20px;padding:1px 10px;font-size:.85rem;background:#1b2a45}.ok{background:#12391f}.warn{background:#3d2e0b}
 #msg{position:sticky;top:8px;z-index:5;padding:10px 14px;border-radius:10px;margin:0 0 12px;display:none}#msg.ok{display:block;background:#12391f}#msg.err{display:block;background:#4a1620}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}small{color:#9fb0cc}
-@media(max-width:640px){body{padding:10px;font-size:16px}h1{font-size:1.2rem}button,select,input{min-height:44px;font-size:16px}.row>*{flex:1 1 100%}.card{padding:12px}table{font-size:.9rem}th,td{padding:6px 5px}a.back{display:inline-block;padding:10px 0}}@media(max-width:640px){table,tbody,tr{display:block;width:100%}tr:has(th){display:none}tr{border:1px solid #22304a;border-radius:10px;margin:0 0 10px;padding:4px 8px}td{display:flex;justify-content:space-between;gap:10px;border:0;padding:5px 2px}td::before{content:attr(data-label);color:#9fb0cc;flex:none}}</style></head><body><div class="wrap"><p><a class="back" href="./index.html">← العودة للوحة التحكم</a></p><div id="msg" role="status"></div><h1>التقارير والتحليلات</h1><p class="sub">مبنية على الفواتير المسجلة (الملغاة مستبعدة). <span id="ld">جارٍ التحميل...</span></p><div class="row" id="kp" style="align-items:stretch"></div><div class="card" id="profit"></div><div class="card"><h2>المبيعات حسب اليوم</h2><table id="days"></table></div><div class="card"><h2>أعلى المنتجات</h2><table id="top"></table></div><div class="card"><h2>الديون حسب العميل</h2><p class="sub">محسوبة من المتبقي على الفواتير غير الملغية، وقد تختلف عن رصيد العميل الجاري في لوحة التحكم.</p><table id="debt"></table></div><div class="card" id="net"></div></div>
+@media(max-width:640px){body{padding:10px;font-size:16px}h1{font-size:1.2rem}button,select,input{min-height:44px;font-size:16px}.row>*{flex:1 1 100%}.card{padding:12px}table{font-size:.9rem}th,td{padding:6px 5px}a.back{display:inline-block;padding:10px 0}}@media(max-width:640px){table,tbody,tr{display:block;width:100%}tr:has(th){display:none}tr{border:1px solid #22304a;border-radius:10px;margin:0 0 10px;padding:4px 8px}td{display:flex;justify-content:space-between;gap:10px;border:0;padding:5px 2px}td::before{content:attr(data-label);color:#9fb0cc;flex:none}}</style></head><body><div class="wrap"><p><a class="back" href="./index.html">← العودة للوحة التحكم</a></p><div id="msg" role="status"></div><h1>التقارير والتحليلات</h1><p class="sub">مبنية على الفواتير المسجلة (الملغاة مستبعدة). <span id="ld">جارٍ التحميل...</span></p><div class="row" id="kp" style="align-items:stretch"></div><div class="card" id="profit"></div><div class="card" id="shifts"></div><div class="card" id="staff"></div><div class="card"><h2>المبيعات حسب اليوم</h2><table id="days"></table></div><div class="card"><h2>أعلى المنتجات</h2><table id="top"></table></div><div class="card"><h2>الديون حسب العميل</h2><p class="sub">محسوبة من المتبقي على الفواتير غير الملغية، وقد تختلف عن رصيد العميل الجاري في لوحة التحكم.</p><table id="debt"></table></div><div class="card" id="net"></div></div>
 <script>
 const C=window.__SB,KEY='sb-auth-session';
 const $=s=>document.querySelector(s);
@@ -47,6 +47,9 @@ const uuid=()=>crypto.randomUUID().replace(/-/g,'');
 (async()=>{try{await who(['owner','director']);
  const sales=await all('phase3_sales');const canc=await all('phase3_sale_cancellations');
  const [prods,privs,purchs,exps]=await Promise.all([all('products').catch(()=>[]),all('product_private').catch(()=>[]),all('phase4_purchases').catch(()=>[]),all('phase5_expenses').catch(()=>[])]);
+ const [shifts,clos,users]=await Promise.all([all('phase4_shifts').catch(()=>[]),all('phase4_shift_closures').catch(()=>[]),all('users').catch(()=>[])]);
+ const UNAME={};for(const u of users)UNAME[u.id]=String((u.data||{}).name||ROLES[(u.data||{}).role]||(u.data||{}).role||'').trim();
+ const uname=id=>UNAME[id]||String(id||'—').slice(0,8);
  const COST=(function(){const m={},pm={};
   for(const p of purchs){const d=p.data||{},ls=d.lines||[];const tq=ls.reduce((a,x)=>a+Number(x.qty||0),0);if(!(tq>0))continue;const unit=Number(d.amount||0)/tq;
    for(const l of ls){const q=Number(l.qty||0);if(!(q>0))continue;const o=pm[l.product]=pm[l.product]||{a:0,q:0};o.a+=unit*q;o.q+=q}}
@@ -88,6 +91,24 @@ const uuid=()=>crypto.randomUUID().replace(/-/g,'');
   const pd={};
   for(const r of live){const k=dayOf(tsOf(r.data));const o=pd[k]=pd[k]||{rev:0,cogs:0,ex:0};o.rev+=Number(r.data.total||0);for(const l of (r.data.lines||[])){const q=Number(l.baseQuantity||l.quantity||0);const cc=costOf(l.product);if(cc>0)o.cogs+=cc*q}}
   for(const r of EXR){const k=dayOf(tsOf(r.data));const o=pd[k]=pd[k]||{rev:0,cogs:0,ex:0};o.ex+=Number((r.data||r).amount||0)}
+  const shIn=shifts.filter(r=>inRange(tsOf(r.data)));
+  const clBy={};for(const c of clos){const d=c.data||{};clBy[d.shiftId||c.id]=d}
+  const byShift={};for(const r of live){const sid=(r.data||{}).actorShift;if(sid){const o=byShift[sid]=byShift[sid]||{n:0,t:0};o.n++;o.t+=Number(r.data.total||0)}}
+  const shEl=$('#shifts');
+  if(shEl){
+   const rows=shIn.slice().sort((a,b)=>tsOf(b.data)-tsOf(a.data)).map(r=>{const d=r.data||{},c=clBy[r.id];
+    const open=(d.accounts||[]).map(a=>esc(a.name)+' '+money(a.opening)).join(' · ')||'—';
+    const exp=c?((c.accounts||[]).map(a=>money(a.expected)).join(' · ')||'—'):'—';
+    const act=c?((c.accounts||[]).map(a=>money(a.actual)).join(' · ')||'—'):'—';
+    const varc=c?(c.accounts||[]).reduce((x,a)=>x+Number(a.variance||0),0):null;
+    const sl=byShift[r.id]||{n:0,t:0};
+    return '<tr><td>'+new Date(tsOf(d)).toLocaleString('ar-EG')+'</td><td>'+esc(uname(d.employee))+'</td><td>'+esc(uname(d.actor))+'</td><td>'+open+'</td><td>'+sl.n+' · '+money(sl.t)+'</td><td>'+exp+'</td><td>'+act+'</td><td>'+(c?money(varc):'<span class="tag warn">مفتوحة</span>')+'</td></tr>'});
+   shEl.innerHTML='<h2>الورديات وإغلاقها</h2><p class="sub">المتوقع والمسجل والفرق من إغلاق الوردية نفسه كما سجله النظام وقت الإغلاق.</p><table id="shtab"><tr><th>الفتح</th><th>الموظف</th><th>فتحها</th><th>الرصيد الافتتاحي</th><th>فواتير الوردية</th><th>المتوقع عند الإغلاق</th><th>المسجل فعليًا</th><th>الفرق</th></tr>'+(rows.join('')||'<tr><td colspan="8">لا توجد ورديات في الفترة المختارة</td></tr>')+'</table>';
+  }
+  const stEl=$('#staff');
+  if(stEl){const byAct={};for(const r of live){const a=(r.data||{}).actor||'—';const o=byAct[a]=byAct[a]||{n:0,t:0,p:0,d:0};o.n++;o.t+=Number(r.data.total||0);o.p+=Number(r.data.paid||0);o.d+=Number(r.data.due||0)}
+   stEl.innerHTML='<h2>مبيعات كل مستخدم</h2><table id="stafftab"><tr><th>المستخدم</th><th>عدد الفواتير</th><th>المبيعات</th><th>المحصّل</th><th>المتبقي</th></tr>'+(Object.entries(byAct).sort((a,b)=>b[1].t-a[1].t).map(([k,o])=>'<tr><td>'+esc(uname(k))+'</td><td>'+o.n+'</td><td>'+money(o.t)+'</td><td>'+money(o.p)+'</td><td>'+money(o.d)+'</td></tr>').join('')||'<tr><td colspan="5">لا توجد فواتير في الفترة المختارة</td></tr>')+'</table>';
+  }
   const pf=$('#profit');
   if(pf)pf.innerHTML='<h2>تقرير الربح الحقيقي</h2><div class="row">'+[['المبيعات',money(total)],['تكلفة البضاعة المباعة',money(Math.round(cogs))],['المصروفات',money(exRange)],['الربح',money(Math.round(profit))]].map(([k,v])=>'<div class="card" style="flex:1;min-width:130px"><small>'+k+'</small><h2>'+v+'</h2></div>').join('')+'</div>'
    +(missKeys.length?'<p><small style="color:#e0a040">تحذير: '+missKeys.length+' صنف بدون تكلفة معروفة، فالربح أعلاه رقم تقديري. حدّد تكلفة الوحدة من «إدارة الأصناف ← الموردون والتكلفة ← بيانات الصنف الخاصة بالمالك» أو من شاشة تكلفة الأصناف.</small></p><table id="misscost"><tr><th>الصنف بدون تكلفة</th><th>الكمية المباعة</th><th>قيمة البيع</th></tr>'+missKeys.sort((a,b)=>miss[b].v-miss[a].v).map(k=>'<tr><td>'+esc(k)+'</td><td>'+miss[k].q+'</td><td>'+money(miss[k].v)+'</td></tr>').join('')+'</table>':'<p><small>كل الأصناف المباعة في الفترة لها تكلفة معروفة.</small></p>')
@@ -114,7 +135,7 @@ const uuid=()=>crypto.randomUUID().replace(/-/g,'');
   const tbl=id=>[...document.getElementById(id).querySelectorAll('tr')].map(tr=>[...tr.children].map(td=>q(td.innerText)).join(',')).join('\n');
   const head=['التقارير — أجمل الهدايا','الفترة: '+($('#f-from').value||'البداية')+' إلى '+($('#f-to').value||'النهاية'),'تاريخ التصدير: '+new Date().toISOString()].map(q).join('\n');
   const pfid=id=>document.getElementById(id)?tbl(id):'';
-  const body=[head,'','تقرير الربح الحقيقي',pfid('pdays'),'','أصناف بدون تكلفة',pfid('misscost'),'','المبيعات حسب اليوم',tbl('days'),'','أعلى المنتجات',tbl('top'),'','الديون حسب العميل',tbl('debt')].join('\n');
+  const body=[head,'','تقرير الربح الحقيقي',pfid('pdays'),'','أصناف بدون تكلفة',pfid('misscost'),'','مبيعات كل مستخدم',pfid('stafftab'),'','الورديات وإغلاقها',pfid('shtab'),'','المبيعات حسب اليوم',tbl('days'),'','أعلى المنتجات',tbl('top'),'','الديون حسب العميل',tbl('debt')].join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+body],{type:'text/csv;charset=utf-8'}));
   a.download='agmal-reports-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
   msg('تم تصدير CSV للفترة المعروضة.');
