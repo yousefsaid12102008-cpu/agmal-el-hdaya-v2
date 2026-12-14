@@ -8,7 +8,7 @@ button,select{font:inherit;border-radius:10px;border:1px solid #35507a;backgroun
 .tag{display:inline-block;border-radius:20px;padding:1px 10px;font-size:.85rem;background:#1b2a45}.ok{background:#12391f}.warn{background:#3d2e0b}
 #msg{position:sticky;top:8px;z-index:5;padding:10px 14px;border-radius:10px;margin:0 0 12px;display:none}#msg.ok{display:block;background:#12391f}#msg.err{display:block;background:#4a1620}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}small{color:#9fb0cc}
-@media(max-width:640px){body{padding:10px;font-size:16px}h1{font-size:1.2rem}button,select,input{min-height:44px;font-size:16px}.row>*{flex:1 1 100%}.card{padding:12px}table{font-size:.9rem}th,td{padding:6px 5px}a.back{display:inline-block;padding:10px 0}}@media(max-width:640px){table,tbody,tr{display:block;width:100%}tr:has(th){display:none}tr{border:1px solid #22304a;border-radius:10px;margin:0 0 10px;padding:4px 8px}td{display:flex;justify-content:space-between;gap:10px;border:0;padding:5px 2px}td::before{content:attr(data-label);color:#9fb0cc;flex:none}}</style></head><body><div class="wrap"><p><a class="back" href="./index.html">← العودة للوحة التحكم</a></p><div id="msg" role="status"></div><h1>النسخ الاحتياطي</h1><p class="sub">نزّل نسخة كاملة من كل بيانات النظام على جهازك. احتفظ بها في مكان آمن: قاعدة Supabase المجانية لا تعمل نسخًا تلقائية.</p><div class="card"><div class="row"><button class="pri" id="bk">تنزيل نسخة كاملة (JSON)</button><button id="sl">تنزيل المبيعات (CSV)</button></div><p id="st"><small>آخر نسخة: —</small></p><div id="res"></div></div></div>
+@media(max-width:640px){body{padding:10px;font-size:16px}h1{font-size:1.2rem}button,select,input{min-height:44px;font-size:16px}.row>*{flex:1 1 100%}.card{padding:12px}table{font-size:.9rem}th,td{padding:6px 5px}a.back{display:inline-block;padding:10px 0}}@media(max-width:640px){table,tbody,tr{display:block;width:100%}tr:has(th){display:none}tr{border:1px solid #22304a;border-radius:10px;margin:0 0 10px;padding:4px 8px}td{display:flex;justify-content:space-between;gap:10px;border:0;padding:5px 2px}td::before{content:attr(data-label);color:#9fb0cc;flex:none}}</style></head><body><div class="wrap"><p><a class="back" href="./index.html">← العودة للوحة التحكم</a></p><div id="msg" role="status"></div><h1>النسخ الاحتياطي</h1><p class="sub">نزّل نسخة كاملة من كل بيانات النظام على جهازك. احتفظ بها في مكان آمن: قاعدة Supabase المجانية لا تعمل نسخًا تلقائية.</p><div class="card"><div class="row"><button class="pri" id="bk">تنزيل نسخة كاملة (JSON)</button><button id="sl">تنزيل المبيعات (CSV)</button></div><p id="st"><small>آخر نسخة: —</small></p><div id="res"></div></div></div><div class="card"><h2>استعادة من نسخة احتياطية</h2><p class="sub">اختار ملف JSON اللي نزّلته من هنا. النظام هيوريك كام سجل في الملف وكام منهم موجود عندك بالفعل، وهيسألك تأكيد قبل أي كتابة. الاستعادة بتضيف وتحدّث بس — مش بتحذف أي حاجة.</p><div class="row"><input type="file" id="rf" accept="application/json,.json" style="font:inherit;padding:7px;border-radius:10px;background:#16233a;color:#fff;border:1px solid #35507a"></div><div id="rprev"></div><div class="row" id="rconf" style="display:none"><label class="row" style="gap:6px"><input type="checkbox" id="rok" style="width:auto;min-height:auto"> <span>فاهم إن أي سجل بنفس المعرف هيتكتب فوق الموجود</span></label><button class="pri" id="rgo" disabled>ابدأ الاستعادة</button></div><div id="rst"><small>لسه مفيش ملف.</small></div></div>
 <script>
 const C=window.__SB,KEY='sb-auth-session';
 const $=s=>document.querySelector(s);
@@ -49,5 +49,65 @@ $('#sl').onclick=async()=>{if(BUSY)return;BUSY=true;try{const rows=await all('ph
  const lines=[['رقم الفاتورة','التاريخ','الإجمالي','المدفوع','المتبقي','العميل'].map(q).join(',')];
  for(const r of rows){const d=r.data,t=d.at&&d.at.__ts?new Date(d.at.__ts.seconds*1000).toISOString():(d.at||'');lines.push([d.number||r.id,t,(d.total||0)/100,(d.paid||0)/100,(d.due||0)/100,d.customer||''].map(q).join(','))}
  dl('agmal-sales-'+stamp()+'.csv','\ufeff'+lines.join('\n'),'text/csv');msg('تم تنزيل ملف المبيعات.')}catch(e){msg('تعذر التنزيل: '+(e.message||e),false)}finally{BUSY=false}};
+
+// ---- restore from a backup file (add + overwrite only, never delete) ----
+let RF=null,RPLAN=null;
+const rfIn=$('#rf'),rPrev=$('#rprev'),rConf=$('#rconf'),rOk=$('#rok'),rGo=$('#rgo'),rSt=$('#rst');
+rfIn.onchange=async ev=>{
+  RF=null;RPLAN=null;rConf.style.display='none';rGo.disabled=true;rOk.checked=false;rPrev.innerHTML='';
+  const f=ev.target.files&&ev.target.files[0]; if(!f){rSt.innerHTML='<small>لسه مفيش ملف.</small>';return}
+  rSt.innerHTML='<small>جارٍ قراءة الملف...</small>';
+  try{
+    const txt=await f.text(); let j; try{j=JSON.parse(txt)}catch(e){throw new Error('الملف مش JSON صالح')}
+    if(!j||j.app!=='agmal-erp'||!j.collections||typeof j.collections!=='object')throw new Error('ده مش ملف نسخة احتياطية من النظام');
+    const plan=[];let total=0;
+    for(const c of Object.keys(j.collections)){
+      const rows=Array.isArray(j.collections[c])?j.collections[c]:[];
+      const clean=rows.filter(r=>r&&typeof r.id==='string'&&r.id&&r.data&&typeof r.data==='object');
+      if(clean.length){plan.push({coll:c,rows:clean});total+=clean.length}
+    }
+    if(!plan.length)throw new Error('الملف مفيهوش سجلات صالحة');
+    RPLAN=plan;
+    rSt.innerHTML='<small>جارٍ مقارنة الملف بالبيانات الموجودة...</small>';
+    let add=0,over=0,html='<table><tr><th>المجموعة</th><th>في الملف</th><th>موجود بالفعل</th><th>جديد</th></tr>';
+    for(const g of plan){
+      const have=new Set((await all(g.coll)).map(r=>r.id));
+      let a=0,o=0;for(const r of g.rows){have.has(r.id)?o++:a++}
+      g.add=a;g.over=o;add+=a;over+=o;
+      html+='<tr><td>'+esc(g.coll)+'</td><td>'+g.rows.length+'</td><td>'+o+'</td><td>'+a+'</td></tr>';
+    }
+    html+='</table>';
+    rPrev.innerHTML=html;
+    rSt.innerHTML='<small>الملف: '+esc(j.exportedAt||'—')+' · إجمالي '+total+' سجل · هيتضاف '+add+' · هيتكتب فوق '+over+'. مفيش أي حذف.</small>';
+    rConf.style.display='flex';
+  }catch(e){rSt.innerHTML='<small style="color:#ff8a8a">'+esc(String(e.message||e))+'</small>'}
+};
+rOk.onchange=()=>{rGo.disabled=!rOk.checked};
+rGo.onclick=async()=>{
+  if(!RPLAN||!rOk.checked)return; rGo.disabled=true; rGo.textContent='جارٍ الاستعادة...';
+  let add=0,over=0,fail=0,done=0;
+  try{
+    for(const g of RPLAN){
+      for(let i=0;i<g.rows.length;i+=100){
+        const chunk=g.rows.slice(i,i+100);
+        const paths=chunk.map(r=>g.coll+'/'+r.id);
+        const cur=await rpc('tx_get',{p_paths:paths});
+        const expect={},ops=[];
+        for(const r of chunk){
+          const p=g.coll+'/'+r.id, c=cur[p];
+          if(c){expect[p]=c.version;over++}else{expect[p]=0;add++}
+          ops.push({op:'set',path:p,data:r.data});
+        }
+        await rpc('tx_commit',{p_expect:expect,p_ops:ops});
+        done+=chunk.length;
+        rSt.innerHTML='<small>اتكتب '+done+' سجل...</small>';
+      }
+    }
+    rSt.innerHTML='<small style="color:#8ee6a8">تمت الاستعادة: اتضاف '+add+' سجل، واتكتب فوق '+over+' سجل. مفيش أي حذف.</small>';
+    msg('تمت الاستعادة: '+add+' جديد · '+over+' تحديث.');
+  }catch(e){ rSt.innerHTML='<small style="color:#ff8a8a">وقفت الاستعادة عند '+done+' سجل: '+esc(String(e.message||e))+' — أي حاجة اتكتبت قبل كده موجودة، ومفيش حذف.</small>'; msg('تعذر إكمال الاستعادة: '+(e.message||e),false) }
+  finally{ rGo.disabled=!rOk.checked; rGo.textContent='ابدأ الاستعادة' }
+};
+
 who(['owner']).catch(e=>{});
 </script><script>(function(){const f=()=>document.querySelectorAll('table').forEach(t=>{const h=[...t.querySelectorAll('tr')].find(r=>r.querySelector('th'));if(!h)return;const L=[...h.querySelectorAll('th')].map(x=>x.innerText);t.querySelectorAll('tr').forEach(r=>[...r.querySelectorAll('td')].forEach((d,i)=>{if(L[i]&&d.getAttribute('data-label')!==L[i])d.setAttribute('data-label',L[i])}))});new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});f()})()</script></body></html>
