@@ -8,7 +8,7 @@ button,select{font:inherit;border-radius:10px;border:1px solid #8a6a2a;backgroun
 .tag{display:inline-block;border-radius:20px;padding:1px 10px;font-size:.85rem;background:#2a2414}.ok{background:#12391f}.warn{background:#3d2e0b}
 #msg{position:sticky;top:8px;z-index:5;padding:10px 14px;border-radius:10px;margin:0 0 12px;display:none}#msg.ok{display:block;background:#12391f}#msg.err{display:block;background:#4a1620}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}small{color:#9fb0cc}
-@media(max-width:640px){body{padding:10px;font-size:16px}h1{font-size:1.2rem}button,select,input{min-height:44px;font-size:16px}.row>*{flex:1 1 100%}.card{padding:12px}table{font-size:.9rem}th,td{padding:6px 5px}a.back{display:inline-block;padding:10px 0}}@media(max-width:640px){table,tbody,tr{display:block;width:100%}tr:has(th){display:none}tr{border:1px solid #2a2f3d;border-radius:10px;margin:0 0 10px;padding:4px 8px}td{display:flex;justify-content:space-between;gap:10px;border:0;padding:5px 2px}td::before{content:attr(data-label);color:#9fb0cc;flex:none}}</style></head><body><div class="wrap"><p><a class="back" href="./index.html">← العودة للوحة التحكم</a></p><div id="msg" role="status"></div><h1>قيمة البضاعة</h1><p class="sub">الكمية × سعر البيع لكل المخزون الحالي، من غير ورق التصوير والطباعة. <span id="ld">جارٍ التحميل...</span></p><div class="row" id="kp" style="align-items:stretch"></div><div class="card"><h2>حسب المخزن</h2><table id="wh"></table></div><div class="card"><h2>حسب المنتج</h2><table id="pr"></table></div><div class="card"><h2>ورق التصوير والطباعة <small>(منفصل، غير محسوب في قيمة البضاعة)</small></h2><table id="pp"></table></div></div>
+@media(max-width:640px){body{padding:10px;font-size:16px}h1{font-size:1.2rem}button,select,input{min-height:44px;font-size:16px}.row>*{flex:1 1 100%}.card{padding:12px}table{font-size:.9rem}th,td{padding:6px 5px}a.back{display:inline-block;padding:10px 0}}@media(max-width:640px){table,tbody,tr{display:block;width:100%}tr:has(th){display:none}tr{border:1px solid #2a2f3d;border-radius:10px;margin:0 0 10px;padding:4px 8px}td{display:flex;justify-content:space-between;gap:10px;border:0;padding:5px 2px}td::before{content:attr(data-label);color:#9fb0cc;flex:none}}</style></head><body><div class="wrap"><p><a class="back" href="./index.html">← العودة للوحة التحكم</a></p><div id="msg" role="status"></div><h1>قيمة البضاعة</h1><p class="sub">الكمية × سعر البيع لكل المخزون الحالي، من غير ورق التصوير والطباعة. <span id="ld">جارٍ التحميل...</span></p><div class="row" id="kp" style="align-items:stretch"></div><div class="card"><h2>حسب المخزن</h2><table id="wh"></table></div><div class="card"><h2>حسب المنتج</h2><table id="pr"></table></div><div class="card" id="dead"><h2>المخزون الراكد <small>(مفيش بيع في آخر 30 يوم)</small></h2><p class="sub">محسوب من بنود الفواتير المربوطة بالصنف نفسه؛ البنود اللي اتكتبت يدوي في الفاتورة (بدون صنف مسجل) مش بتتحسب.</p><table id="dt"></table></div><div class="card"><h2>ورق التصوير والطباعة <small>(منفصل، غير محسوب في قيمة البضاعة)</small></h2><table id="pp"></table></div></div>
 <script>
 const C=window.__SB,KEY='sb-auth-session';
 const $=s=>document.querySelector(s);
@@ -40,6 +40,15 @@ async function who(roles){const uid=jwt(await token()).sub;const me=(await rpc('
 const all=async c=>{let out=[],after=null;for(;;){const r=await rpc('tx_list',{p_collection:c,p_where:[],p_order:[],p_after:after,p_limit:5000});out=out.concat(r);if(r.length<5000)break;after=[r[r.length-1].id]}return out};
 (async()=>{try{await who(['owner','director']);
  const [prods,vars,stock,whs]=await Promise.all([all('products'),all('product_variants'),all('stock'),all('warehouses')]);
+ const [privs,purchs,sales,canc]=await Promise.all([all('product_private').catch(()=>[]),all('phase4_purchases').catch(()=>[]),all('phase3_sales').catch(()=>[]),all('phase3_sale_cancellations').catch(()=>[])]);
+ const COST=(function(){const m={},pm={};
+  for(const p of purchs){const d=p.data||{},ls=d.lines||[];const tq=ls.reduce((a,x)=>a+Number(x.qty||0),0);if(!(tq>0))continue;const unit=Number(d.amount||0)/tq;
+   for(const l of ls){const q=Number(l.qty||0);if(!(q>0))continue;const o=pm[l.product]=pm[l.product]||{a:0,q:0};o.a+=unit*q;o.q+=q}}
+  for(const k in pm)if(pm[k].q>0)m[k]=pm[k].a/pm[k].q;
+  for(const r of privs){const u=Number((r.data||{}).unitCost||0);if(u>0)m[String(r.id||'').replace(/^product_private\//,'')]=u}
+  return m})();
+ const cset=new Set((canc||[]).map(r=>(r.data||{}).saleId||r.id));
+ const lastSale={};for(const r of sales){const d=r.data||{};if(cset.has(r.id))continue;const ms=d.at&&d.at.__ts?d.at.__ts.seconds*1000:0;if(!ms)continue;for(const l of (d.lines||[])){if(!l.product)continue;lastSale[l.product]=Math.max(lastSale[l.product]||0,ms)}}
  const P=Object.fromEntries(prods.map(r=>[r.id,r.data])),V=Object.fromEntries(vars.map(r=>[r.id,r.data])),W=Object.fromEntries(whs.map(r=>[r.id,r.data.name||r.id]));
  const byW={},byP={},paper={};let tot=0,qtyAll=0,missing=0;
  for(const r of stock){const d=r.data,p=P[d.product];if(!p){missing++;continue}
@@ -48,9 +57,17 @@ const all=async c=>{let out=[],after=null;for(;;){const r=await rpc('tx_list',{p
   tot+=val;qtyAll+=q;(byW[d.warehouse]=byW[d.warehouse]||{q:0,v:0});byW[d.warehouse].q+=q;byW[d.warehouse].v+=val;
   const k=d.product;(byP[k]=byP[k]||{n:p.name||k,q:0,pr:price,v:0});byP[k].q+=q;byP[k].v+=val}
  const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:3});
- $('#kp').innerHTML=[['إجمالي قيمة البضاعة (سعر البيع)',money(tot)],['إجمالي الكميات',fmt(qtyAll)],['عدد الأصناف',Object.keys(byP).length]].map(([k,v])=>'<div class="card" style="flex:1;min-width:160px"><small>'+k+'</small><h2>'+esc(v)+'</h2></div>').join('');
+ let totCost=0,noCost=0;
+ for(const k in byP){const c=COST[k];const q=byP[k].q;byP[k].cost=c||0;byP[k].cv=c?q*c:0;if(c)totCost+=q*c;else if(q>0)noCost++;}
+ const dead=[];const now=Date.now();
+ for(const k in byP){const q=byP[k].q;if(!(q>0))continue;const ls=lastSale[k]||0;if(ls&&now-ls<30*864e5)continue;dead.push({k,n:byP[k].n,q,v:byP[k].v,cv:byP[k].cv,c:byP[k].cost,ls})}
+ dead.sort((a,b)=>b.v-a.v);
+ const deadVal=dead.reduce((s,o)=>s+o.v,0),deadCost=dead.reduce((s,o)=>s+o.cv,0);
+ $('#kp').innerHTML=[['إجمالي قيمة البضاعة (سعر البيع)',money(tot)],['إجمالي قيمة البضاعة (سعر التكلفة)',money(Math.round(totCost))],['الفرق المتوقع (بيع − تكلفة)',money(Math.round(tot-totCost))],['إجمالي الكميات',fmt(qtyAll)],['عدد الأصناف',Object.keys(byP).length]].map(([k,v])=>'<div class="card" style="flex:1;min-width:160px"><small>'+k+'</small><h2>'+esc(v)+'</h2></div>').join('')
+  +(noCost?'<p><small style="color:#e0a040">تحذير: '+noCost+' صنف ليه رصيد ومفيش له تكلفة معروفة (لا تكلفة يدوية ولا فاتورة شراء)، فقيمة التكلفة الإجمالية أقل من الحقيقة.</small></p>':'');
  $('#wh').innerHTML='<tr><th>المخزن</th><th>الكمية</th><th>القيمة</th></tr>'+(Object.entries(byW).map(([k,o])=>'<tr><td>'+esc(W[k]||k)+'</td><td>'+fmt(o.q)+'</td><td>'+money(o.v)+'</td></tr>').join('')||'<tr><td>لا يوجد مخزون</td></tr>');
- $('#pr').innerHTML='<tr><th>المنتج</th><th>الكمية</th><th>سعر البيع</th><th>القيمة</th></tr>'+Object.values(byP).sort((a,b)=>b.v-a.v).map(o=>'<tr><td>'+esc(o.n)+'</td><td>'+fmt(o.q)+'</td><td>'+money(o.pr)+'</td><td>'+money(o.v)+'</td></tr>').join('');
+ $('#pr').innerHTML='<tr><th>المنتج</th><th>الكمية</th><th>سعر البيع</th><th>القيمة بسعر البيع</th><th>التكلفة</th><th>القيمة بالتكلفة</th></tr>'+Object.values(byP).sort((a,b)=>b.v-a.v).map(o=>'<tr><td>'+esc(o.n)+'</td><td>'+fmt(o.q)+'</td><td>'+money(o.pr)+'</td><td>'+money(o.v)+'</td><td>'+(o.cost?money(o.cost):'<span class="tag warn">بدون تكلفة</span>')+'</td><td>'+(o.cost?money(o.cv):'—')+'</td></tr>').join('');
+ $('#dt').innerHTML='<tr><th>الصنف</th><th>الكمية</th><th>القيمة بسعر البيع</th><th>القيمة بالتكلفة</th><th>آخر بيع</th></tr>'+(dead.map(o=>'<tr><td>'+esc(o.n)+'</td><td>'+fmt(o.q)+'</td><td>'+money(o.v)+'</td><td>'+(o.c?money(o.cv):'—')+'</td><td>'+(o.ls?new Date(o.ls).toLocaleDateString('ar-EG'):'مفيش بيع مسجل')+'</td></tr>').join('')||'<tr><td colspan="5">مفيش مخزون راكد</td></tr>')+'<tr><th>الإجمالي</th><th></th><th>'+money(deadVal)+'</th><th>'+money(Math.round(deadCost))+'</th><th>'+dead.length+' صنف</th></tr>';
  $('#pp').innerHTML='<tr><th>الورق</th><th>الكمية (ورقة)</th></tr>'+(Object.values(paper).map(o=>'<tr><td>'+esc(o.n)+'</td><td>'+fmt(o.q)+'</td></tr>').join('')||'<tr><td>لا يوجد ورق</td></tr>');
  $('#ld').textContent=missing?('('+missing+' سجل مخزون بدون منتج متجاهَل)'):'';
 }catch(e){if(String(e.message)!=='forbidden')msg('تعذر التحميل: '+(e.message||e),false)}})();
