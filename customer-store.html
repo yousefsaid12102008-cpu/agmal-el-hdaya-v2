@@ -51,7 +51,7 @@ function draw(){const catName=p=>p.category?((cat.categories.find(c=>c.id===p.ca
 const cc={};cat.products.forEach(p=>{const n=catName(p);if(n)cc[n]=(cc[n]||0)+1});
 const names=[...new Set(cat.categories.map(c=>c.name).filter(n=>cc[n]))];
 const cs=[{id:'',name:t('all')},...names.map(n=>({id:n,name:n}))];$('chips').innerHTML=cs.map(c=>`<button class="chip${c.id===cur?' on':''}" data-c="${esc(c.id)}">${esc(c.name)}</button>`).join('');
-const list=cat.products.filter(p=>(!cur||catName(p)===cur)&&(!term||((p.name||'')+' '+(p.code||'')).toLowerCase().includes(term)));
+const list=cat.products.filter(p=>(!cur||catName(p)===cur)&&(!term||((p.name||'')+' '+(p.code||'')).toLowerCase().includes(term))&&Number(p.price)>0);
 $('ttl').textContent=cur||t('allp');$('cnt').textContent=list.length+' '+t('n');
 $('grid').innerHTML=list.map(p=>`<div class="card"><div class="img">${p.image?`<img loading="lazy" src="${esc(p.image)}" alt="">`:esc(t('img'))}</div><h3>${esc(p.name)}</h3><div class="code">${esc(p.code)}</div><div class="price">${p.offer&&p.offer<p.price?`<s>${money(p.price)}</s> ${money(p.offer)}`:money(p.price)}</div><div class="row"><div class="q"><b data-m="${esc(p.id)}">-</b><span id="q${esc(p.id)}">${cart[p.id]||1}</span><b data-p="${esc(p.id)}">+</b></div><button class="btn" data-a="${esc(p.id)}">${t('add')}</button></div></div>`).join('');
 const n=Object.values(cart).reduce((a,b)=>a+b,0);$('fabn').textContent=n}
