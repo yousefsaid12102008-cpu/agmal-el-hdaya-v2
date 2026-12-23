@@ -1,0 +1,139 @@
+<!doctype html><html lang="ar" dir="rtl"><head><script src="./sb-config.js"></script><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>أجمل الهدايا | أسعار البيع الناقصة</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;font-family:Cairo,Tahoma,Arial,sans-serif;background:#060A13;color:#e8edf7;padding:14px;line-height:1.7}
+.wrap{max-width:900px;margin:0 auto}h1{font-size:1.25rem;margin:0 0 4px}p.sub{color:#9fb0cc;margin:0 0 12px;font-size:.9rem}
+a.back{color:#f0c05a;text-decoration:none;display:inline-block;padding:8px 0}
+.card{background:#0e1626;border:1px solid #22304a;border-radius:14px;padding:12px;margin:0 0 12px}
+#msg{position:sticky;top:6px;z-index:6;padding:10px 12px;border-radius:10px;margin:0 0 10px;display:none;font-size:.9rem}
+#msg.ok{display:block;background:#12391f}#msg.err{display:block;background:#4a1620}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #1d2a42;padding:9px 0}
+.row:last-child{border-bottom:0}
+.nm{flex:1 1 150px;min-width:0;font-size:.95rem;word-break:break-word}
+.nm small{display:block;color:#9fb0cc;font-size:.75rem}
+.nm .cost{color:#f0c05a}
+input[type=text],input[inputmode=decimal]{font:inherit;background:#0d1626;color:#fff;border:1px solid #2a3a58;border-radius:10px;padding:9px;min-height:44px}
+input[inputmode=decimal]{width:110px;flex:none}
+#q{width:100%}
+button{font:inherit;border-radius:10px;border:1px solid #35507a;background:#16233a;color:#e8edf7;padding:10px 14px;min-height:44px;cursor:pointer}
+button.pri{background:#f0c05a;border-color:#f0c05a;color:#20180a;font-weight:700}
+button:disabled{opacity:.5}
+.bar{position:sticky;bottom:0;background:#060A13;border-top:1px solid #22304a;padding:10px 0 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#list{padding-bottom:4px}
+.count{color:#f0c05a;font-weight:700}
+.empty{color:#9fb0cc;text-align:center;padding:18px 0}
+.cat{color:#7f8aa3;font-size:.72rem;border:1px solid #26344c;border-radius:999px;padding:1px 8px;margin-inline-start:6px}
+#dlg{border:1px solid #2a3a58;border-radius:14px;background:#0e1626;color:#e8edf7;max-width:520px;padding:16px}
+#dlg::backdrop{background:#000a}
+#dlg table{width:100%;border-collapse:collapse;font-size:.85rem;margin:8px 0}
+#dlg td,#dlg th{border-bottom:1px solid #1d2a42;padding:6px 4px;text-align:start}
+</style></head><body><div class="wrap">
+<p><a class="back" href="./bulk-cost.html">← تكاليف الشراء</a> · <a class="back" href="./index.html">لوحة التحكم</a></p>
+<h1>أسعار البيع الناقصة</h1><p class="sub">الأصناف اللي سعر بيعها صفر. اكتب السعر بالجنيه جانب الصنف واحفظ مرة واحدة. اللي تسيبه فاضي مش هيتغير.</p>
+<div id="msg" role="status"></div>
+<div class="card"><input id="q" type="text" placeholder="ابحث بالاسم أو الكود…" autocomplete="off" aria-label="بحث"></div>
+<div class="card"><div id="list">جارٍ التحميل…</div></div>
+<div class="bar"><span class="count" id="cnt"></span><button class="pri" id="saveAll" disabled>حفظ الأسعار المكتوبة</button></div>
+</div>
+<dialog id="dlg"><h3 style="margin:0 0 6px">تأكيد حفظ الأسعار</h3><p id="dlgsum" style="color:#9fb0cc;margin:0 0 8px"></p><div id="dlgtbl"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="pri" id="dlgok">أيوه، احفظ</button><button id="dlgcancel">إلغاء</button></div></dialog>
+<script>
+const C=window.__SB,KEY='sb-auth-session';
+const $=s=>document.querySelector(s);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
+function jwt(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch{return{}}}
+async function token(){
+  if(!S||!S.access_token){location.href='./index.html';throw new Error('no session')}
+  if(Date.now()/1e3>(jwt(S.access_token).exp||0)-60){
+    const r=await fetch(C.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:C.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.refresh_token})});
+    const j=await r.json();if(!r.ok||!j.access_token){location.href='./index.html';throw new Error('session expired')}
+    S=j;localStorage.setItem(KEY,JSON.stringify(j));
+  }
+  return S.access_token;
+}
+async function rpc(fn,body){
+  const r=await fetch(C.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:C.key,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const t=await r.text();let j;try{j=JSON.parse(t)}catch{j=t}
+  if(!r.ok)throw new Error((j&&j.message)||('http '+r.status));return j;
+}
+const msg=(t,ok=true)=>{const m=$('#msg');m.className=ok?'ok':'err';m.textContent=t;scrollTo(0,0)};
+const money=m=>(Number(m||0)/100).toFixed(2);
+let ME=null,ROWS=[],BUSY=false,Q='';
+async function load(){
+  const uid=jwt(await token()).sub;
+  const me=(await rpc('tx_get',{p_paths:['users/'+uid]}))['users/'+uid];
+  ME={uid,...(me&&me.data)};
+  if(!me||me.data.status!=='active'||!['owner','director'].includes(me.data.role)){
+    $('#list').innerHTML='<p class="empty">هذه الشاشة للمالك والمدير فقط.</p>';$('#saveAll').remove();return;
+  }
+  const prods=await rpc('tx_list',{p_collection:'products',p_where:[],p_order:[],p_after:null,p_limit:1000});
+  const zero=prods.filter(p=>!(Number((p.data||{}).price)>0));
+  const ids=zero.map(p=>'products/'+p.id), pids=zero.map(p=>'product_private/'+p.id);
+  let docs={},priv={};
+  for(let i=0;i<ids.length;i+=50){Object.assign(docs,await rpc('tx_get',{p_paths:ids.slice(i,i+50)}))}
+  for(let i=0;i<pids.length;i+=50){Object.assign(priv,await rpc('tx_get',{p_paths:pids.slice(i,i+50)}))}
+  ROWS=zero.map(p=>{const d=(docs['products/'+p.id]||{}),pv=(priv['product_private/'+p.id]||{}).data||{};
+    return {id:p.id,name:(d.data||p.data).name||'',code:(d.data||p.data).code||'',cat:(d.data||p.data).category||'',
+      ver:Number(d.version||0),data:d.data||p.data||{},
+      cost:Number.isSafeInteger(pv.unitCost)&&pv.unitCost>0?pv.unitCost:null,
+      off:((d.data||p.data||{}).active===false)}});
+  render();
+}
+function render(){
+  const q=Q.trim().toLowerCase();
+  const rows=ROWS.filter(r=>!q||(r.name+' '+r.code+' '+r.cat).toLowerCase().includes(q));
+  $('#cnt').textContent=ROWS.length?('أصناف سعرها صفر: '+ROWS.length+(q?(' · ظاهر: '+rows.length):'')):'مفيش أصناف سعرها صفر';
+  if(!ROWS.length){$('#list').innerHTML='<p class="empty">كل الأصناف ليها سعر بيع ✓</p>';$('#saveAll').disabled=true;return}
+  $('#list').innerHTML=rows.length?rows.map(r=>'<div class="row" data-pid="'+esc(r.id)+'"><div class="nm">'+esc(r.name)+(r.cat?'<span class="cat">'+esc(r.cat)+'</span>':'')+'<small dir="ltr">'+esc(r.code||'—')+(r.cost!=null?(' · <span class="cost">التكلفة '+money(r.cost)+' ج</span>'):' · بدون تكلفة')+(r.off?' · موقوف':'')+'</small></div><input inputmode="decimal" placeholder="سعر البيع" aria-label="سعر بيع '+esc(r.name)+'" data-in="'+esc(r.id)+'"></div>').join(''):'<p class="empty">مفيش نتايج للبحث</p>';
+  document.querySelectorAll('[data-in]').forEach(el=>el.oninput=()=>{
+    const v=el.value.trim();const n=Number(v.replace(/,/g,''));
+    el.style.borderColor=(v===''||(isFinite(n)&&n>0))?'#2a3a58':'#e05555';
+    $('#saveAll').disabled=!collect().length;
+  });
+  $('#saveAll').disabled=!collect().length;
+}
+function collect(){
+  return [...document.querySelectorAll('[data-in]')].filter(x=>x.value.trim()!=='').map(x=>{
+    const raw=x.value.trim().replace(/,/g,''),num=Number(raw);
+    return {id:x.dataset.in,raw,num,row:ROWS.find(r=>r.id===x.dataset.in)};
+  });
+}
+$('#q').oninput=e=>{Q=e.target.value;render()};
+$('#saveAll').onclick=()=>{
+  if(BUSY)return;
+  const items=collect();
+  if(!items.length){msg('اكتب سعر لصنف واحد على الأقل.',false);return}
+  const bad=items.filter(i=>!isFinite(i.num)||i.num<=0);
+  if(bad.length){msg('سعر غير صالح (لازم أكبر من صفر): '+bad.map(b=>(b.row&&b.row.name)||b.id).join('، '),false);return}
+  $('#dlgsum').textContent='هيتحفظ سعر '+items.length+' صنف. الأصناف التانية مش هتتغير.';
+  $('#dlgtbl').innerHTML='<table><tr><th>الصنف</th><th>الكود</th><th>السعر الجديد</th></tr>'+items.map(i=>'<tr><td>'+esc(i.row?i.row.name:i.id)+'</td><td dir="ltr">'+esc(i.row?i.row.code:'')+'</td><td dir="ltr">'+money(Math.round(i.num*100))+' ج</td></tr>').join('')+'</table>';
+  $('#dlg').showModal();
+};
+$('#dlgcancel').onclick=()=>$('#dlg').close();
+$('#dlgok').onclick=async()=>{
+  $('#dlg').close();
+  if(BUSY)return;
+  const items=collect().filter(i=>isFinite(i.num)&&i.num>0);
+  if(!items.length){msg('مفيش أسعار صالحة للحفظ.',false);return}
+  const now={__ts:{seconds:Math.floor(Date.now()/1000),nanoseconds:0}};
+  const ops=[],expect={};
+  for(const i of items){
+    const row=i.row;if(!row)continue;
+    const pia=Math.round(i.num*100);if(!(pia>0))continue;
+    const op='price_'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+    const p='products/'+row.id;
+    const after=Object.assign({},row.data,{price:pia,version:row.ver+1,lastChange:op,at:now});
+    expect[p]=row.ver;
+    ops.push({op:'set',path:p,data:after});
+  }
+  if(!ops.length){msg('مفيش أسعار صالحة للحفظ.',false);return}
+  BUSY=true;$('#saveAll').disabled=true;
+  try{
+    await rpc('tx_commit',{p_expect:expect,p_ops:ops});
+    msg('تم حفظ سعر '+ops.length+' صنف.');
+    await load();
+  }catch(e){msg('تعذر الحفظ: '+(e.message||e),false)}
+  finally{BUSY=false;render()}
+};
+load().catch(e=>{$('#list').textContent='تعذر التحميل: '+(e.message||e)});
+</script></body></html>
