@@ -1,0 +1,80 @@
+<!doctype html><html lang="ar" dir="rtl"><head><script src="./sb-config.js"></script><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>أجمل الهدايا | مراجعة كميات الهدي</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;font-family:Cairo,Tahoma,Arial,sans-serif;background:#060A13;color:#e8edf7;padding:14px;line-height:1.7}
+.wrap{max-width:900px;margin:0 auto}h1{font-size:1.25rem;margin:0 0 4px}p.sub{color:#9fb0cc;margin:0 0 12px;font-size:.9rem}
+a.back{color:#f0c05a;text-decoration:none;display:inline-block;padding:8px 0}
+.card{background:#0e1626;border:1px solid #22304a;border-radius:14px;padding:12px;margin:0 0 12px}
+h2{font-size:1rem;margin:0 0 8px;color:#f0c05a}
+.cards{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.k{background:#0e1626;border:1px solid #22304a;border-radius:12px;padding:8px 12px;font-size:.85rem}
+.k b{display:block;font-size:1.15rem;color:#f0c05a}
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+th,td{border-bottom:1px solid #1d2a42;padding:6px 4px;text-align:start}
+th{color:#9fb0cc;font-weight:600;font-size:.78rem}
+td.c{font-family:ui-monospace,monospace;direction:ltr;text-align:left;white-space:nowrap}
+td.q{white-space:nowrap;color:#f0c05a;font-weight:700}
+.warn{background:#3a2410;border-color:#7a5a20}
+.note{color:#9fb0cc;font-size:.8rem;margin:6px 0 0}
+.empty{color:#9fb0cc;text-align:center;padding:14px 0}
+.scroll{overflow-x:auto}
+</style></head><body><div class="wrap">
+<p><a class="back" href="./purchases.html">← المشتريات</a> · <a class="back" href="./index.html">لوحة التحكم</a></p>
+<h1>مراجعة كميات فواتير الهدي قبل التحميل على المخزون</h1>
+<p class="sub">شاشة عرض فقط — مفيش حفظ ولا تعديل من هنا. الكميات متقريّة من فواتير المورد اللي اتسجلت ١١ ديسمبر، والرصيد الحالي مقروء من المخزون دلوقتي.</p>
+<div id="msg" style="display:none"></div>
+<div class="cards" id="cards"></div>
+<div class="card"><h2>١) وحدة الفاتورة = وحدة المخزون</h2><div class="scroll"><table><thead><tr><th>الكود</th><th>الصنف</th><th>الكمية</th><th>الوحدة</th><th>الرصيد الحالي</th></tr></thead><tbody id="t1"><tr><td colspan="5" class="empty">جارٍ التحميل…</td></tr></tbody></table></div><p class="note">دول ممكن يتحمّلوا بالكمية زي ما هي — بس راجع الأول إن وحدة المخزون صح للصنف. لو الصنف المفروض يتتبع بالقطعة (زي الأصناف اللي اتقسمت على ١٠)، لازم تتحدد قبل التحميل.</p></div>
+<div class="card"><h2>٢) دستة — تتحوّل لقطع (×١٢)</h2><div class="scroll"><table><thead><tr><th>الكود</th><th>الصنف</th><th>الكمية بالفاتورة</th><th>بالقطع</th><th>الرصيد الحالي</th></tr></thead><tbody id="t2"><tr><td colspan="5" class="empty">جارٍ التحميل…</td></tr></tbody></table></div></div>
+<div class="card"><h2>٣) محتاج عدد القطع في الوحدة</h2><div class="scroll"><table><thead><tr><th>الكود</th><th>الصنف</th><th>الكمية بالفاتورة</th><th>الوحدة</th></tr></thead><tbody id="t3"><tr><td colspan="4" class="empty">جارٍ التحميل…</td></tr></tbody></table></div><p class="note">دول اللي مانع تحميل الكميات: الفاتورة بالباكو/الكيس/العلبة/الكارت، والمخزون بالقطعة، ومفيش عدد قطع مسجل.</p></div>
+<div class="card warn"><h2>٤) تنبيه قبل التحميل</h2><div id="warnbox">جارٍ الفحص…</div></div>
+</div>
+<script>
+const C=window.__SB,KEY='sb-auth-session';
+const PLAN={"direct":[{"c":"2034","n":"هلال حجمه 45سم","q":2,"u":"قطعة"},{"c":"1770","n":"سجاده 3دواره كنبه ورم 357","q":2,"u":"قطعة"},{"c":"3020","n":"ريماس كريم 61سم اولان 9","q":2,"u":"قطعة"},{"c":"2398","n":"هلال حجمه 37سم 390 عود 20قطعة","q":2,"u":"قطعة"},{"c":"2721","n":"فانوس حجمه 48سم 366","q":2,"u":"قطعة"},{"c":"2249","n":"درام رمضان 2 عليه 40سم 20 قطعة","q":3,"u":"قطعة"},{"c":"2481","n":"مداليه رمضان 2 دسته فلانس 2 عليه 410ع 250سم","q":1,"u":"كيس"},{"c":"1678","n":"عروسه رمضان 12 نغمه","q":2,"u":"قطعة"},{"c":"1684","n":"عروسه رمضان 5 نغمه عيون 100","q":2,"u":"قطعة"},{"c":"2838","n":"رمضان كريم 35سم اولان 385 وكيل عيون 390 قطعة","q":3,"u":"قطعة"},{"c":"960","n":"قلم جل + ملح 909","q":4,"u":"علبة"},{"c":"220","n":"20 عوة 3 قطع/مغربي/زخ 205/هلال بالجام اوان","q":2,"u":"قطعة"},{"c":"12466","n":"20 عوة 2 قطع/زخ 177/هلال فانوس 50سم مغربي","q":1,"u":"قطعة"},{"c":"1490","n":"18 عوة 18 قطع/زخ 166/فانوس اوان 40سم","q":2,"u":"قطعة"},{"c":"1448","n":"18 عوة 4 قطع/مغربي/زخ 2-0 فانوس بلازماء","q":2,"u":"كيس"},{"c":"98","n":"اسكويتشى 1/1TV 384 عوة","q":6,"u":"باكو"},{"c":"122229-1","n":"بلاصتيطه جنب ستنا عبوة 11","q":6,"u":"قطعة"},{"c":"122229-4","n":"ربه رمضان منتجات شخصيات","q":3,"u":"قطعة"},{"c":"122229-7","n":"ربه اسكندر شخصيات رمضان","q":2,"u":"قطعة"},{"c":"12495","n":"قلم جل رقم 1021","q":2,"u":"علبة"},{"c":"2002","n":"سريا كريستال/عبوه 20","q":6,"u":"قطعة"},{"c":"657","n":"عبوة 100 قطعه/a h-15/سريا جل سلك اسود مغربي","q":3,"u":"قطعة"},{"c":"764","n":"عبوة 100 قطعه/k-10/سريا جل كرستال ابيض مغربي","q":2,"u":"قطعة"},{"c":"1057","n":"شهاده تقدير 50 ق بدون ظرف","q":1,"u":"باكو"},{"c":"421","n":"سوبر جلو صاروخ","q":6,"u":"كارت"},{"c":"1411","n":"سلونت مكنى 20 بارده","q":2,"u":"قطعة"}],"dozen":[{"c":"2969","n":"دلايه شبحه خشب","q":3,"u":"دستة"},{"c":"2389","n":"كيس مداليه رمضان سكوتشي عيون 100 دسته","q":2,"u":"دستة"},{"c":"613","n":"قلم دوكو منالك كورى","q":0.5,"u":"دستة"},{"c":"122229-5","n":"ربه خاموس كيس + شخصيات","q":2,"u":"دستة"}],"needpack":[{"c":"256","n":"حافظة كيسوله 10 مكرونه مصرى","q":4,"u":"باكو"},{"c":"12507","n":"حافظة كيسوله برطما 14","q":1,"u":"كيس"},{"c":"258","n":"عبوة 16 اكس/حافظة كيسوله مربعات","q":1,"u":"باكو"},{"c":"1509","n":"بوست ات 3*2 الوان عبوة 50","q":1,"u":"باكو"},{"c":"122229-2","n":"ربه رمضان خياميه كيسو عبوة 4","q":1,"u":"كيس"},{"c":"122229-3","n":"ربه رمضان خياميه صغير عبوة 5","q":1,"u":"كيس"},{"c":"122240","n":"ربه القدس صغيره عبوة 4","q":18,"u":"كيس"},{"c":"122229-6","n":"ربه منتجات خياميه مستورده عبوة 3","q":6,"u":"كيس"},{"c":"796","n":"عبوة 50 كيس fx اسكندر ديزنى","q":3,"u":"كيس"},{"c":"12573","n":"سريا كيس جل كريستال كبير k-1/100 عبوة","q":2,"u":"علبة"},{"c":"301","n":"حجر اى بى سى قلم 12/كارت","q":3,"u":"كارت"},{"c":"2042","n":"ليزر + كنساف معدن رقم 182 - 100 عبوة","q":3,"u":"كارت"},{"c":"282","n":"حجر قلم برامدر/30","q":1,"u":"علبة"},{"c":"929","n":"سلونت مكنى ليزر وسط","q":5,"u":"علبة"},{"c":"935","n":"شريط لحام ابر قرين","q":1,"u":"باكو"}]};
+const $=s=>document.querySelector(s);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
+function jwt(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch{return{}}}
+async function token(){
+  if(!S||!S.access_token){location.href='./index.html';throw new Error('no session')}
+  if(Date.now()/1e3>(jwt(S.access_token).exp||0)-60){
+    const r=await fetch(C.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:C.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.refresh_token})});
+    const j=await r.json();if(!r.ok||!j.access_token){location.href='./index.html';throw new Error('session expired')}
+    S=j;localStorage.setItem(KEY,JSON.stringify(j));
+  }
+  return S.access_token;
+}
+async function rpc(fn,body){
+  const r=await fetch(C.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:C.key,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const t=await r.text();let j;try{j=JSON.parse(t)}catch{j=t}
+  if(!r.ok)throw new Error((j&&j.message)||('http '+r.status));return j;
+}
+async function load(){
+  const uid=jwt(await token()).sub;
+  const me=(await rpc('tx_get',{p_paths:['users/'+uid]}))['users/'+uid];
+  if(!me||me.data.status!=='active'||!['owner','director','employee'].includes(me.data.role)){
+    document.querySelectorAll('#t1,#t2,#t3').forEach(x=>x.innerHTML='<tr><td colspan="5" class="empty">هذه الشاشة للمالك والمدير فقط.</td></tr>');return;
+  }
+  const prods=await rpc('tx_list',{p_collection:'products',p_where:[],p_order:[],p_after:null,p_limit:1000});
+  const byCode={};prods.forEach(p=>{const d=p.data||{};byCode[String(d.code||'')]=p});
+  const stock=await rpc('tx_list',{p_collection:'stock',p_where:[],p_order:[],p_after:null,p_limit:2000});
+  const qty={};stock.forEach(s=>{const d=s.data||{};const k=String(d.product||'');const n=Number(d.qty);if(isFinite(n))qty[k]=(qty[k]||0)+n});
+  const st=c=>{const p=byCode[String(c)];return p?(qty[p.id]||0):null};
+  const sum=k=>PLAN[k].reduce((a,r)=>a+r.q,0);
+  $('#cards').innerHTML=
+    '<div class="k"><b>'+ (PLAN.direct.length+PLAN.dozen.length+PLAN.needpack.length) +'</b>سطر في ٤ فواتير</div>'+
+    '<div class="k"><b>'+PLAN.direct.length+'</b>وحدة متطابقة ('+sum('direct')+' وحدة)</div>'+
+    '<div class="k"><b>'+PLAN.dozen.length+'</b>دستة (= '+(sum('dozen')*12)+' قطعة)</div>'+
+    '<div class="k"><b>'+PLAN.needpack.length+'</b>محتاج عدد قطع</div>';
+  $('#t1').innerHTML=PLAN.direct.map(r=>'<tr><td class="c">'+esc(r.c)+'</td><td>'+esc(r.n)+'</td><td class="q">'+esc(r.q)+'</td><td>'+esc(r.u)+'</td><td>'+esc(st(r.c)??'—')+'</td></tr>').join('')||'<tr><td colspan="5" class="empty">مفيش</td></tr>';
+  $('#t2').innerHTML=PLAN.dozen.map(r=>'<tr><td class="c">'+esc(r.c)+'</td><td>'+esc(r.n)+'</td><td class="q">'+esc(r.q)+' '+esc(r.u)+'</td><td class="q">'+(r.q*12)+'</td><td>'+esc(st(r.c)??'—')+'</td></tr>').join('')||'<tr><td colspan="5" class="empty">مفيش</td></tr>';
+  $('#t3').innerHTML=PLAN.needpack.map(r=>'<tr><td class="c">'+esc(r.c)+'</td><td>'+esc(r.n)+'</td><td class="q">'+esc(r.q)+'</td><td>'+esc(r.u)+'</td></tr>').join('')||'<tr><td colspan="4" class="empty">مفيش</td></tr>';
+  const all=PLAN.direct.concat(PLAN.dozen,PLAN.needpack);
+  const withStock=prods.filter(p=>{const d=p.data||{};return all.some(r=>String(r.c)===String(d.code))&&(qty[p.id]||0)>0});
+  $('#warnbox').innerHTML=withStock.length
+    ? '<p style="margin:0 0 6px">الأصناف دي عليها رصيد في المخزون دلوقتي <b>ومالهاش أي حركة مسجلة</b>. لو اتحمّلت الكميات عليها هتتحسب مرتين — لازم تتحدد الأول:</p><div class="scroll"><table><thead><tr><th>الكود</th><th>الصنف</th><th>الرصيد الحالي</th></tr></thead><tbody>'+withStock.map(p=>'<tr><td class="c">'+esc(p.data.code)+'</td><td>'+esc(p.data.name)+'</td><td class="q">'+(qty[p.id]||0)+'</td></tr>').join('')+'</tbody></table></div>'
+    : '<p style="margin:0">مفيش أي صنف من الأصناف دي عليه رصيد أو حركة في المخزون — يعني مفيش خطر إن كمية تتحسب مرتين.</p>';
+}
+load().catch(e=>{const m=$('#msg');m.style.display='block';m.style.background='#4a1620';m.style.padding='10px';m.style.borderRadius='10px';m.textContent='تعذر التحميل: '+(e.message||e)});
+</script></body></html>
