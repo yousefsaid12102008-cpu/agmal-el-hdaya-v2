@@ -8,4 +8,58 @@
   <link rel="modulepreload" crossorigin href="./assets/41-pv2f-contact-BCYN-qog.js">
   <link rel="stylesheet" crossorigin href="./assets/39-pv2f-app-CmgTnUwe.css">
 <link rel="stylesheet" href="./sb-mobile.css">
-    <link rel="stylesheet" href="./sb-print.css"></head><body><div id="app"></div><script src="./bell.js" defer></script><script src="./ai-fab.js" defer></script><script src="./dl-app.js" defer></script><script src="./customer-home.js"></script><script src="./customer-home.js"></script></body></html>
+    <link rel="stylesheet" href="./sb-print.css"></head><body><div id="app"></div><script src="./bell.js" defer></script><script src="./ai-fab.js" defer></script><script src="./dl-app.js" defer></script><script src="./customer-home.js"></script><script src="./customer-home.js"></script><script>
+(function(){
+  if(window.__pdfFix) return 'already';
+  window.__pdfFix=1;
+  var isAndroid=/Android/i.test(navigator.userAgent||'');
+  var lastHref=null, lastName='';
+  var origClick=HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click=function(){
+    try{
+      var href=this.href||'', nm=this.download||'';
+      if(isAndroid && href.indexOf('blob:')===0 && /\.pdf$/i.test(nm)){
+        lastHref=href; lastName=nm; showSave();
+        return;
+      }
+    }catch(e){}
+    return origClick.apply(this,arguments);
+  };
+  function rowEl(){ return document.querySelector('.p3-receipt-tools'); }
+  function showSave(){
+    var row=rowEl(); if(!row||!lastHref) return;
+    var a=document.getElementById('e-invoice-save');
+    if(!a){
+      a=document.createElement('a');
+      a.id='e-invoice-save';
+      a.className='secondary';
+      a.textContent='حفظ PDF';
+      var pdf=document.getElementById('e-invoice-pdf');
+      row.insertBefore(a, pdf?pdf.nextSibling:null);
+    }
+    a.href=lastHref; a.download=lastName;
+    var msg=document.getElementById('e-invoice-export-msg');
+    if(msg) msg.textContent='الملف جاهز. دوس «حفظ PDF» عشان ينزل في التنزيلات.';
+  }
+  var pending=false;
+  var obs=new MutationObserver(function(){
+    var msg=document.getElementById('e-invoice-export-msg');
+    if(!msg) return;
+    var t=msg.textContent||'';
+    if(/تم تنزيل PDF/.test(t)){
+      if(isAndroid && lastHref){ if(!pending){ pending=true; setTimeout(function(){ pending=false; showSave(); },0); } }
+      else if(!isAndroid){ msg.textContent='تم تنزيل PDF. لمشاركته في واتساب أرفقه من جهازك.'; }
+    }
+  });
+  function start(){ obs.observe(document.body,{childList:true,subtree:true,characterData:true}); }
+  if(document.body) start(); else document.addEventListener('DOMContentLoaded',start);
+  var st=document.createElement('style');
+  st.textContent='.p3-receipt-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}'+
+    '.p3-receipt-tools>#e-invoice-export-msg{flex:0 0 100%;margin:6px 0 0;text-align:right;white-space:normal;line-height:1.5}'+
+    '#e-invoice-save{display:inline-flex;align-items:center;justify-content:center;padding:10px 16px;border-radius:10px;border:1px solid #c9a24a;background:#c9a24a;color:#101827;font-weight:700;text-decoration:none;font-size:1rem}';
+  (document.head||document.documentElement).appendChild(st);
+  return 'installed';
+})()
+
+</script>
+</body></html>
