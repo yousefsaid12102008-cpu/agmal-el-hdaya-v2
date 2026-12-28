@@ -275,4 +275,72 @@
   setTimeout(boot,1500);setTimeout(boot,4000);
 })();
 </script>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var REASON='رصيد افتتاحي عند إضافة الصنف';
+  if(window.__qtyAdd){return "already"}
+  window.__qtyAdd=1;
+  function paint(){
+    var f=$('product-form'); if(!f) return;
+    if(f.querySelector('[name="openQty"]')) return;
+    var priceEl=f.elements['price']; if(!priceEl) return;
+    var host=priceEl.closest('label')||priceEl.parentElement;
+    var lab=document.createElement('label');
+    lab.className='open-qty';
+    lab.innerHTML='<span>الكمية الافتتاحية</span><input name="openQty" type="number" min="0" step="1" inputmode="numeric" placeholder="0"><small>تُسجَّل كرصيد افتتاحي مع حفظ الصنف نفسه.</small>';
+    host.insertAdjacentElement('afterend',lab);
+  }
+  var pending=0, busy=false;
+  function wait(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+  function findOpt(code){
+    var f=$('opening-form'); if(!f) return null;
+    var sel=f.elements['product']; if(!sel) return null;
+    var os=[].slice.call(sel.options);
+    for(var i=0;i<os.length;i++){ if((os[i].textContent||'').indexOf(code)>=0) return os[i]; }
+    return null;
+  }
+  function say(t){ var st=$('status'); if(st){ st.textContent=t; } }
+  async function afterSave(code){
+    if(busy||!pending) return;
+    busy=true;
+    var q=pending; pending=0;
+    var f=$('opening-form');
+    var det=f&&f.closest('details');
+    var wasOpen=det?det.open:false;
+    if(det){ det.open=true; await wait(800); }
+    var opt=findOpt(code);
+    if(!opt){ var r=$('refresh-products'); if(r) r.click(); await wait(2000); opt=findOpt(code); }
+    if(!opt){ if(det&&!wasOpen) det.open=false; busy=false; say('تم حفظ الصنف '+code+'، لكن ماقدرتش أسجّل الكمية تلقائيًا — سجّلها من زر «تعديل الكمية» في صف الصنف.'); return; }
+    f.elements['product'].value=opt.value;
+    f.elements['qty'].value=String(q);
+    f.elements['reason'].value=REASON;
+    f.requestSubmit();
+    await wait(1800);
+    if(det&&!wasOpen) det.open=false;
+    busy=false;
+  }
+  document.addEventListener('submit',function(e){
+    if(e.target && e.target.id==='product-form'){
+      var els=e.target.elements;
+      var v=els['openQty'];
+      pending=Math.max(0,parseInt((v&&v.value)||'0',10)||0);
+      var op=els['offerPrice'];
+      if(op && !String(op.value||'').trim() && els['price'] && String(els['price'].value||'').trim()){ op.value=els['price'].value; }
+    }
+  },true);
+  var last='';
+  var obs=new MutationObserver(function(){
+    var st=$('status'); var t=(st&&st.textContent)||'';
+    if(t===last) return; last=t;
+    var m=t.match(/تم حفظ الصنف بالكود\s+(\S+)/);
+    if(m){ var code=m[1]; setTimeout(function(){ afterSave(code); },500); }
+  });
+  function start(){ var st=$('status'); if(st) obs.observe(st,{childList:true,subtree:true,characterData:true}); paint(); }
+  start();
+  setInterval(paint,1500);
+  return 'installed';
+})()
+
+</script>
 </body></html>
