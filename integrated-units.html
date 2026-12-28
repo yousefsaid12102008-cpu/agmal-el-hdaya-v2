@@ -106,4 +106,115 @@
   });
 })();
 </script>
+<script>
+/* «+ تصنيف جديد» جوه فورم إضافة/تعديل المنتج — يتعمل ويتحدد على طول من غير ما تسيب الصفحة.
+   لو الاسم موجود بالفعل بيستخدمه بدل ما يعمل تصنيف مكرر. */
+(function(){
+  const KEY='sb-auth-session';
+  const C=window.__SB;
+  let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+  function jwt(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch(e){return{}}}
+  async function token(){
+    if(!S||!S.access_token)throw new Error('الجلسة انتهت — سجّل الدخول من جديد.');
+    if(Date.now()/1e3>(jwt(S.access_token).exp||0)-60){
+      const r=await fetch(C.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:C.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.refresh_token})});
+      const j=await r.json();if(!r.ok||!j.access_token)throw new Error('الجلسة انتهت — سجّل الدخول من جديد.');
+      S=j;try{localStorage.setItem(KEY,JSON.stringify(j))}catch(e){}
+    }
+    return S.access_token;
+  }
+  async function rpc(fn,body){
+    const r=await fetch(C.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:C.key,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const t=await r.text();let j;try{j=JSON.parse(t)}catch(e){j=t}
+    if(!r.ok)throw new Error((j&&j.message)||('http '+r.status));return j;
+  }
+  const norm=s=>String(s||'').replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim().toLowerCase();
+  const hex=()=>{let s='';for(let i=0;i<32;i++)s+='0123456789abcdef'[Math.floor(Math.random()*16)];return s};
+  function say(host,msg,ok){
+    let el=host.querySelector('.newcat-msg');
+    if(!el){el=document.createElement('small');el.className='newcat-msg';el.style.cssText='display:block;margin-top:4px;font-size:.78rem';host.appendChild(el)}
+    el.style.color=ok===false?'#ff8a8a':'#8ee6a8';el.textContent=msg;
+  }
+  async function ensureCategory(host,select,rawName,extraSelects){
+    const name=String(rawName||'').trim();
+    if(!name)throw new Error('اكتب اسم التصنيف الأول.');
+    if(name.length>100)throw new Error('اسم التصنيف طويل — أقصى ١٠٠ حرف.');
+    const cats=await rpc('tx_list',{p_collection:'categories',p_where:[],p_order:[],p_after:null,p_limit:1000});
+    const hit=(cats||[]).find(c=>norm((c.data||{}).name)===norm(name));
+    let id,label,created=false;
+    if(hit){id=hit.id;label=(hit.data||{}).name||name}
+    else{
+      id=hex();label=name;created=true;
+      const at={__ts:{seconds:Math.floor(Date.now()/1000),nanoseconds:0}};
+      const actor=jwt(await token()).sub;
+      const doc={name:name,active:true,actor:actor,at:at,version:1,lastChange:id};
+      const expect={},ops=[];
+      expect['categories/'+id]=0;ops.push({op:'set',path:'categories/'+id,data:doc});
+      expect['category_audit/'+id]=0;ops.push({op:'set',path:'category_audit/'+id,data:{category:id,actor:actor,at:at,before:null,after:doc}});
+      await rpc('tx_commit',{p_expect:expect,p_ops:ops});
+    }
+    // ضيفه في كل قوايم التصنيفات اللي في الصفحة + اختاره
+    const selects=[select].concat(extraSelects||[]).filter(Boolean);
+    for(const sel of selects){
+      if(!sel)continue;
+      let opt=[...sel.options].find(o=>o.value===id);
+      if(!opt){opt=document.createElement('option');opt.value=id;opt.textContent=label;sel.appendChild(opt)}
+      sel.value=id;
+      sel.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    say(host,created?('اتعمل تصنيف «'+label+'» واتحدد على المنتج ✓'):('التصنيف «'+label+'» موجود بالفعل — اتحدد على المنتج بدل ما يتكرر ✓'),true);
+    return {id,label,created};
+  }
+  function wire(selectId,formId,label){
+    const form=document.getElementById(formId);
+    const sel=document.getElementById(selectId);
+    if(!form||!sel)return;
+    if(form.querySelector('.newcat-wrap'))return;
+    const wrap=document.createElement('div');
+    wrap.className='newcat-wrap catrow';
+    wrap.style.cssText='margin-top:6px;display:flex;gap:6px;align-items:stretch;flex-wrap:wrap';
+    const btn=document.createElement('button');
+    btn.type='button';btn.className='secondary';btn.innerHTML='<span style="white-space:nowrap">+ تصنيف</span>';
+    btn.style.cssText='width:auto!important;min-width:0!important;margin:0!important;flex:0 0 auto;max-width:none!important';
+    const box=document.createElement('span');
+    box.style.cssText='display:none;gap:6px;flex:1 1 100%;min-width:0;flex-wrap:wrap;align-items:stretch';
+    const inp=document.createElement('input');
+    inp.type='text';inp.maxLength=100;inp.placeholder='اسم التصنيف الجديد (مثال: أقلام تلوين)';inp.setAttribute('aria-label','اسم التصنيف الجديد');
+    inp.style.cssText='flex:1 1 100%;min-width:0';
+    const ok=document.createElement('button');
+    ok.type='button';ok.className='primary';ok.textContent='أضف';
+    ok.style.cssText='width:auto!important;white-space:nowrap!important;margin:0!important;flex:0 0 auto';
+    const cancel=document.createElement('button');
+    cancel.type='button';cancel.className='secondary';cancel.textContent='إلغاء';
+    cancel.style.cssText='width:auto!important;white-space:nowrap!important;margin:0!important;flex:0 0 auto';
+    box.appendChild(inp);box.appendChild(ok);box.appendChild(cancel);
+    wrap.appendChild(btn);wrap.appendChild(box);
+    const anchor=sel.closest('label')||sel.parentElement;
+    anchor.parentElement.insertBefore(wrap,anchor.nextSibling);
+    const open=()=>{box.style.display='flex';inp.value='';inp.focus();btn.style.display='none'};
+    const close=()=>{box.style.display='none';btn.style.display='';inp.value=''};
+    btn.addEventListener('click',open);
+    cancel.addEventListener('click',close);
+    const submit=async()=>{
+      ok.disabled=true;
+      try{
+        await ensureCategory(form,sel,inp.value,[document.getElementById('catalog-category'),document.getElementById('new-product-category')].filter(x=>x&&x!==sel));
+        close();
+      }catch(e){say(form,'تعذر إضافة التصنيف: '+(e&&e.message?e.message:e),false)}
+      finally{ok.disabled=false}
+    };
+    ok.addEventListener('click',submit);
+    inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();submit()}if(ev.key==='Escape')close()});
+  }
+  function boot(){
+    wire('new-product-category','product-form','إضافة');
+    wire('edit-category','product-edit-form','تعديل');
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+  else boot();
+  // الفورم جوه تفاصيل مقفولة — نجرّب كمان بعد شوية لو العناصر ظهرت متأخرة
+  setTimeout(boot,1500);
+  setTimeout(boot,4000);
+})();
+</script>
 </body></html>
