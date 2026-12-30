@@ -10,4 +10,165 @@
   <link rel="stylesheet" crossorigin href="./assets/cairo-font-MbAC8QM2.css">
 <link rel="stylesheet" href="./assets/1-sticker-preview-consistency.css">
 <script type="module" src="./assets/3-sticker-preview-consistency.js"></script>
-<link rel="stylesheet" href="./sb-mobile.css"></head><body><div id="app">جارٍ قراءة سجل الأصناف المحفوظ...</div></body></html>
+<link rel="stylesheet" href="./sb-mobile.css"><!-- rows: grouped by category, phone-readable -->
+<script>
+/* Catalogue selection rows: grouped by category, one clean line per item.
+   Overlay only — the labels bundle and its selection state are untouched. */
+(function () {
+  if (window.__catRowsFix) return;
+  var CSS = [
+    '#label-catalog-list>label{display:grid!important;grid-template-columns:26px minmax(0,1fr)!important;',
+    'align-items:start!important;gap:10px!important;padding:10px 8px!important;min-height:0!important;',
+    'border-bottom:1px solid #344052!important}',
+    '#label-catalog-list>label>input[type=checkbox]{width:24px!important;height:24px!important;min-height:24px!important;',
+    'margin:2px 0 0!important;flex:none!important;align-self:start!important}',
+    '#label-catalog-list>label>span{display:block!important;min-width:0!important;overflow-wrap:anywhere!important;word-break:break-word!important;line-height:1.45!important}',
+    '#label-catalog-list .cat-name{display:block;font-size:14px;font-weight:600;line-height:1.45;color:#f4eee1}',
+    '#label-catalog-list .cat-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;margin-top:3px;font-size:12.5px;color:#9fb0c0;line-height:1.4}',
+    '#label-catalog-list .cat-meta code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;color:#9fb0c0;direction:ltr;unicode-bidi:embed;letter-spacing:.3px}',
+    '#label-catalog-list .cat-meta b{color:#e9bd72;font-size:13px;font-weight:700;white-space:nowrap}',
+    '#label-catalog-list .cat-off{color:#c98b8b;font-size:11.5px}',
+    '#label-catalog-list>.cat-head{position:sticky;top:0;z-index:2;display:flex!important;align-items:center;gap:8px;',
+    'margin:0!important;padding:8px!important;background:#16202e;border-bottom:1px solid #3d4c60;',
+    'font-size:13px;font-weight:700;color:#e9bd72;line-height:1.4}',
+    '#label-catalog-list .cat-count{font-size:11.5px;font-weight:500;color:#9fb0c0}',
+    '#label-catalog-list .cat-all{margin-inline-start:auto!important;margin:0!important;min-height:32px!important;',
+    'padding:4px 10px!important;font-size:12px!important;border:1px solid #9b7a47!important;border-radius:7px!important;',
+    'background:#172536!important;color:#e9bd72!important;white-space:nowrap}',
+    '@media (max-width:640px){#label-catalog-list{max-height:64vh!important}}'
+  ].join('');
+
+  var st8 = { cats: {}, prods: {}, ready: false, loading: null };
+
+  function rpc(fn, body) {
+    var SB = window.__SB;
+    if (!SB || !SB.url) return Promise.reject(new Error('no-config'));
+    var tokP = SB.getToken ? SB.getToken() : Promise.resolve(SB.key);
+    return tokP.then(function (tok) {
+      return fetch(SB.url + '/rest/v1/rpc/' + fn, {
+        method: 'POST',
+        headers: { apikey: SB.key, Authorization: 'Bearer ' + (tok || SB.key), 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+    }).then(function (r) { if (!r.ok) throw new Error('rpc ' + r.status); return r.json(); });
+  }
+
+  function load() {
+    if (st8.loading) return st8.loading;
+    st8.loading = Promise.all([
+      rpc('tx_list', { p_collection: 'categories', p_where: [], p_order: [], p_after: null, p_limit: 1000 }),
+      rpc('tx_list', { p_collection: 'products', p_where: [], p_order: [], p_after: null, p_limit: 1000 })
+    ]).then(function (res) {
+      (res[0] || []).forEach(function (c) { st8.cats[c.id] = (c.data && c.data.name) || 'بدون تصنيف'; });
+      (res[1] || []).forEach(function (p) { st8.prods[p.id] = { cat: (p.data && p.data.category) || '' }; });
+      st8.ready = true;
+    }).catch(function () { st8.loading = null; });
+    return st8.loading;
+  }
+
+  function catOf(pid) {
+    var p = st8.prods[pid];
+    if (!p || !p.cat) return 'بدون تصنيف';
+    return st8.cats[p.cat] || 'بدون تصنيف';
+  }
+
+  function fmt(row) {
+    if (!row || row.dataset.catFmt === '1') return;
+    var span = row.querySelector('span'); if (!span) return;
+    var raw = (span.textContent || '').trim(); if (!raw) return;
+    var parts = raw.split('·').map(function (s) { return s.trim(); }).filter(Boolean);
+    if (parts.length < 2) return;
+    var off = '';
+    if (parts[parts.length - 1] === 'موقوف') off = parts.pop();
+    var price = parts[parts.length - 1] || '';
+    if (!/ج\.م/.test(price)) return;
+    parts.pop();
+    var code = parts[parts.length - 1] || '';
+    if (/^[A-Za-z0-9_-]{4,}$/.test(code)) parts.pop(); else code = '';
+    var name = parts.join(' · ') || raw;
+    row.dataset.catFmt = '1';
+    span.textContent = '';
+    var n = document.createElement('span'); n.className = 'cat-name'; n.textContent = name;
+    var m = document.createElement('span'); m.className = 'cat-meta';
+    if (code) { var c = document.createElement('code'); c.textContent = code; m.appendChild(c); }
+    var p = document.createElement('b'); p.textContent = price; m.appendChild(p);
+    if (off) { var o = document.createElement('span'); o.className = 'cat-off'; o.textContent = off; m.appendChild(o); }
+    span.appendChild(n); span.appendChild(m);
+  }
+
+  function rowsOf(list) {
+    return [].slice.call(list.children).filter(function (n) { return n.tagName === 'LABEL'; });
+  }
+
+  function sig(list) {
+    return rowsOf(list).map(function (r) { var i = r.querySelector('input'); return i ? i.value : ''; }).join(',') +
+      '|' + list.querySelectorAll(':scope > .cat-head').length + '|' + (st8.ready ? 1 : 0);
+  }
+
+  function rebuild(list) {
+    if (!st8.ready) return;
+    var rows = rowsOf(list);
+    if (!rows.length) return;
+    var old = list.querySelectorAll(':scope > .cat-head');
+    for (var i = 0; i < old.length; i++) old[i].remove();
+    var groups = {}, order = [];
+    rows.forEach(function (r) {
+      var inp = r.querySelector('input');
+      var g = catOf(inp ? inp.value : '');
+      if (!groups[g]) { groups[g] = []; order.push(g); }
+      groups[g].push(r);
+    });
+    order.sort(function (a, b) { return a.localeCompare(b, 'ar'); });
+    var frag = document.createDocumentFragment();
+    order.forEach(function (g) {
+      var head = document.createElement('div'); head.className = 'cat-head';
+      var t = document.createElement('span'); t.textContent = g;
+      var cnt = document.createElement('span'); cnt.className = 'cat-count'; cnt.textContent = groups[g].length + ' صنف';
+      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'cat-all'; btn.textContent = 'تحديد القسم';
+      btn.onclick = function () {
+        var on = groups[g].some(function (r) { var i = r.querySelector('input'); return i && !i.disabled && !i.checked; });
+        groups[g].forEach(function (r) {
+          var i = r.querySelector('input'); if (!i || i.disabled || i.checked === on) return;
+          i.checked = on; i.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        btn.textContent = on ? 'إلغاء القسم' : 'تحديد القسم';
+      };
+      head.appendChild(t); head.appendChild(cnt); head.appendChild(btn);
+      frag.appendChild(head);
+      groups[g].forEach(function (r) { fmt(r); frag.appendChild(r); });
+    });
+    list.appendChild(frag);
+    list.__catSig = sig(list);
+  }
+
+  function schedule(list) {
+    if (list.__catT) return;
+    list.__catT = setTimeout(function () {
+      list.__catT = null;
+      if (sig(list) === list.__catSig) return;
+      rebuild(list);
+    }, 60);
+  }
+
+  function start(doc, win) {
+    var list = doc.getElementById('label-catalog-list');
+    if (!list) return 'no-list';
+    if (!doc.getElementById('cat-rows-css')) {
+      var st = doc.createElement('style'); st.id = 'cat-rows-css'; st.textContent = CSS;
+      (doc.head || doc.documentElement).appendChild(st);
+    }
+    if (list.__catMo) { schedule(list); return 'ok'; }
+    var mo = new win.MutationObserver(function () { schedule(list); });
+    mo.observe(list, { childList: true });
+    list.__catMo = mo;
+    load().then(function () { rebuild(list); });
+    return 'ok';
+  }
+
+  window.__catRowsFix = start;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { start(document, window); });
+  else start(document, window);
+})();
+
+</script>
+</head><body><div id="app">جارٍ قراءة سجل الأصناف المحفوظ...</div></body></html>
