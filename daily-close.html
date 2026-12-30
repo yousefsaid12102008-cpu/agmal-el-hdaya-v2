@@ -76,9 +76,9 @@ const dayKey=d=>{const t=ts(d);return t?t.toLocaleDateString('en-CA'):''}; // YY
 const hm=d=>{const t=ts(d);return t?t.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''};
 const METHODS={cash:'كاش',bank:'تحويل بنكي',wallet:'محفظة إلكترونية'};
 async function render(day){
-  const [sales,cols,recs,fin,shifts,closes,accts,custs,users]=await Promise.all([
+  const [sales,cols,recs,fin,shifts,closes,accts,custs,users,topups]=await Promise.all([
     listAt('phase3_sales'),listAt('phase4_collections'),listAt('phase4_debt_receipts'),listAt('phase4_finance'),
-    listAt('phase4_shifts'),listAt('phase4_shift_closures'),list('phase3_accounts'),list('phase3_customers'),list('users')
+    listAt('phase4_shifts'),listAt('phase4_shift_closures'),list('phase3_accounts'),list('phase3_customers'),list('users'),list('phase5_topups')
   ]);
   const accName=id=>{const a=accts.find(x=>x.id===id);return a?a.data.name:id||'—'};
   const accMethod=id=>{const a=accts.find(x=>x.id===id);return (a&&a.data.method)||'cash'};
@@ -125,6 +125,17 @@ async function render(day){
   // 5) debts
   const debtTotal=custs.reduce((a,c)=>a+Number(c.data.due||0),0);
   const newDebt=due;
+  // 5) الشحن الفوري (مكسب فقط، لا يمس الخزنة)
+  const tDay=d=>{try{const o=(d&&d.data)?d.data:d;const t=new Date((o.at.__ts.seconds*1000)+(o.at.__ts.nanoseconds/1e6));return new Date(t.getTime()+2*36e5).toISOString().slice(0,10)}catch(e){return ''}};
+  const T1=topups.filter(x=>tDay(x)===day);
+  let topProfit=0;const topG={};
+  for(const x of T1){const p=Number(x.data.profit||0);topProfit+=p;const k=String(x.data.kind||'بدون خدمة').trim();topG[k]=(topG[k]||0)+p}
+  const topupHtml=(T1.length
+    ?'<table><tr><th>الخدمة</th><th>عدد العمليات</th><th>المكسب</th></tr>'+
+      Object.entries(topG).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td class="n">'+T1.filter(x=>String(x.data.kind||'بدون خدمة').trim()===k).length+'</td><td class="n">'+m(v)+'</td></tr>').join('')+
+      '<tr class="tot"><td>إجمالي مكسب الشحن الفوري</td><td class="n">'+T1.length+'</td><td class="n">'+m(topProfit)+'</td></tr></table>'+
+      '<p style="font-size:11px;margin:4px 0">مكسب مسجل من شاشة الشحن الفوري. مش داخل في حساب الخزنة لأن الشحن مش بيحرّك خزنة المكتبة.</p>'
+    :'<p style="font-size:11.5px;margin:4px 0">مفيش شحن فوري النهاردة.</p>');
   // render
   const rowsHtml=(arr)=>arr.map(r=>'<tr><td>'+esc(r.t)+'</td><td>'+esc(r.who)+'</td><td>'+esc(r.acc)+'</td><td>'+esc(r.kind)+'</td><td class="n">'+m(r.amt)+'</td></tr>').join('');
   const shiftHtml=(()=>{
@@ -153,9 +164,9 @@ async function render(day){
    '<tr class="tot"><td class="n">'+m(tot)+'</td><td class="n">'+S1.length+'</td><td class="n">'+m(by.cash)+'</td><td class="n">'+m(by.bank)+'</td><td class="n">'+m(by.wallet)+'</td><td class="n">'+m(due)+'</td></tr></table>'+
    '<h2>2) التحصيلات النهاردة</h2>'+(colRows.length?'<table><tr><th>الوقت</th><th>العميل</th><th>الخزنة</th><th>النوع</th><th>المبلغ</th></tr>'+rowsHtml(colRows)+'<tr class="tot"><td colspan="4">الإجمالي</td><td class="n">'+m(colTot)+'</td></tr></table>':'<p style="font-size:11.5px;margin:4px 0">مفيش تحصيلات.</p>')+
    '<h2>3) المصروفات بالبند</h2>'+(Object.keys(expG).length?'<table><tr><th>البند</th><th>المبلغ</th></tr>'+Object.entries(expG).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td class="n">'+m(v)+'</td></tr>').join('')+'<tr class="tot"><td>الإجمالي</td><td class="n">'+m(expTot)+'</td></tr></table>':'<p style="font-size:11.5px;margin:4px 0">مفيش مصروفات.</p>')+
-   '<h2>4) فرق الوردية</h2>'+shiftHtml+
-   '<h2>5) الديون</h2><div class="grid"><div class="box"><b>ديون جديدة اتولدت النهاردة</b><span class="n">'+m(newDebt)+'</span></div><div class="box"><b>إجمالي ديون العملاء آخر اليوم</b><span class="n">'+m(debtTotal)+'</span></div></div>'+
-   '<h2>6) توقيع وملاحظات</h2><div class="sign">التوقيع: ..................................................    الملاحظات: ..............................................................................</div>'+
+   '<h2>4) الشحن الفوري (مكسب)</h2>'+topupHtml+'<h2>5) فرق الوردية</h2>'+shiftHtml+
+   '<h2>6) الديون</h2><div class="grid"><div class="box"><b>ديون جديدة اتولدت النهاردة</b><span class="n">'+m(newDebt)+'</span></div><div class="box"><b>إجمالي ديون العملاء آخر اليوم</b><span class="n">'+m(debtTotal)+'</span></div></div>'+
+   '<h2>7) توقيع وملاحظات</h2><div class="sign">التوقيع: ..................................................    الملاحظات: ..............................................................................</div>'+
    '<div class="foot"><span>مكتبة أجمل الهدايا</span><span>إغلاق يوم '+esc(day)+'</span></div>';
 }
 $('#pr').onclick=()=>print();
