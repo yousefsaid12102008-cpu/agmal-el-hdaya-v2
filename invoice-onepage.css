@@ -1,0 +1,34 @@
+@media print{
+html body #e-cost-warn{display:none!important}
+html body .invoice-stage{padding:0!important;margin:0!important;border:0!important;background:none!important}
+html body #e-receipt:has(#e-invoice-sheet){margin:0!important;padding:0!important;border:0!important}
+html body #e-invoice:has(#e-invoice-sheet) .p3-card{padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important}
+html body main.p3{padding:0!important;margin:0!important}
+html body #e-invoice{margin:0!important;padding:0!important}
+html body #app,html body #financial-shell-view,html body #financial-shell-root{margin:0!important;padding:0!important}
+}
+@media print{
+html body #e-invoice-sheet tbody:not(:has(tr:nth-child(5))) tr,html body .invoice-sheet tbody:not(:has(tr:nth-child(5))) tr{height:25mm!important}
+html body #e-invoice-sheet tbody:not(:has(tr:nth-child(5))) td,html body .invoice-sheet tbody:not(:has(tr:nth-child(5))) td{font-size:14pt!important}
+html body #e-invoice-sheet tbody:has(tr:nth-child(5)):not(:has(tr:nth-child(7))) tr,html body .invoice-sheet tbody:has(tr:nth-child(5)):not(:has(tr:nth-child(7))) tr{height:24mm!important}
+html body #e-invoice-sheet tbody:has(tr:nth-child(5)):not(:has(tr:nth-child(7))) td,html body .invoice-sheet tbody:has(tr:nth-child(5)):not(:has(tr:nth-child(7))) td{font-size:13pt!important}
+html body #e-invoice-sheet tbody:has(tr:nth-child(7)):not(:has(tr:nth-child(9))) tr,html body .invoice-sheet tbody:has(tr:nth-child(7)):not(:has(tr:nth-child(9))) tr{height:19mm!important}
+html body #e-invoice-sheet tbody:has(tr:nth-child(7)):not(:has(tr:nth-child(9))) td,html body .invoice-sheet tbody:has(tr:nth-child(7)):not(:has(tr:nth-child(9))) td{font-size:12.5pt!important}
+html body #e-invoice-sheet tbody:has(tr:nth-child(9)):not(:has(tr:nth-child(12))) tr,html body .invoice-sheet tbody:has(tr:nth-child(9)):not(:has(tr:nth-child(12))) tr{height:14mm!important}
+html body #e-invoice-sheet tbody:has(tr:nth-child(9)):not(:has(tr:nth-child(12))) td,html body .invoice-sheet tbody:has(tr:nth-child(9)):not(:has(tr:nth-child(12))) td{font-size:11.5pt!important}
+html body #e-invoice-sheet tbody:has(tr:nth-child(12)):not(:has(tr:nth-child(16))) tr,html body .invoice-sheet tbody:has(tr:nth-child(12)):not(:has(tr:nth-child(16))) tr{height:10.5mm!important}
+html body #e-invoice-sheet tbody:has(tr:nth-child(12)):not(:has(tr:nth-child(16))) td,html body .invoice-sheet tbody:has(tr:nth-child(12)):not(:has(tr:nth-child(16))) td{font-size:10pt!important}
+html body #e-invoice-sheet tbody:has(tr:nth-child(16)):not(:has(tr:nth-child(23))) tr,html body .invoice-sheet tbody:has(tr:nth-child(16)):not(:has(tr:nth-child(23))) tr{height:7.6mm!important}
+html body #e-invoice-sheet tbody:has(tr:nth-child(16)):not(:has(tr:nth-child(23))) td,html body .invoice-sheet tbody:has(tr:nth-child(16)):not(:has(tr:nth-child(23))) td{font-size:8.5pt!important}
+html body #e-invoice-sheet tbody:has(tr:nth-child(23)):not(:has(tr:nth-child(31))) tr,html body .invoice-sheet tbody:has(tr:nth-child(23)):not(:has(tr:nth-child(31))) tr{height:5.2mm!important}
+html body #e-invoice-sheet tbody:has(tr:nth-child(23)):not(:has(tr:nth-child(31))) td,html body .invoice-sheet tbody:has(tr:nth-child(23)):not(:has(tr:nth-child(31))) td{font-size:7.5pt!important}
+html body #e-invoice-sheet tbody:has(tr:nth-child(31)) tr,html body .invoice-sheet tbody:has(tr:nth-child(31)) tr{height:4.4mm!important}
+html body #e-invoice-sheet tbody:has(tr:nth-child(31)) td,html body .invoice-sheet tbody:has(tr:nth-child(31)) td{font-size:6.5pt!important}
+}
+
+@media print{
+html body #e-invoice-sheet tbody:has(tr:nth-child(12)) td,html body .invoice-sheet tbody:has(tr:nth-child(12)) td{padding-block:.6mm!important;line-height:1.15!important}
+html body #e-invoice-sheet tbody:has(tr:nth-child(23)) td,html body .invoice-sheet tbody:has(tr:nth-child(23)) td{padding-block:.35mm!important;line-height:1.1!important}
+html body #e-invoice-sheet tbody:has(tr:nth-child(31)) td,html body .invoice-sheet tbody:has(tr:nth-child(31)) td{padding-block:.2mm!important;line-height:1.05!important}
+html body #e-invoice-sheet td small,html body .invoice-sheet td small{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+}
