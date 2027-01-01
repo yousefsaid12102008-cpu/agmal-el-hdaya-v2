@@ -69,3 +69,13 @@
   ensure();
   return 'ok';
 })();
+
+/* طباعة الفاتورة: كل الفاتورة على صفحة A4 واحدة (الأنماط في invoice-onepage.css). */
+(function () {
+  if (document.getElementById('onepage-css')) return;
+  var l = document.createElement('link');
+  l.id = 'onepage-css';
+  l.rel = 'stylesheet';
+  l.href = './invoice-onepage.css';
+  (document.head || document.documentElement).appendChild(l);
+})();
